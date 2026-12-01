@@ -21,6 +21,19 @@ The staff PINs and the admin password are read once: the first start after the s
 
 Needs Docker running. In `deploy/`: `npm install`, put test values in `.dev.vars` (git-ignored: `DATABASE_URL`, `DESK_PIN`, `ADMIN_PASSWORD`, `STAND_PIN`, `MODERATORS`, `JOBS_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `APP_URL=http://localhost:8787`), build the frontend, then `npx wrangler dev --env dev`. The container reaches a Postgres on your Mac at `host.docker.internal`.
 
+## Jobs on and off
+
+The cron calls the job runner every minute, so the container and Neon never sleep. Between events, switch the jobs off to save Neon's compute hours.
+
+- **Off**: set the Worker secret `JOBS_ON` to `off` (any capitals, spaces around it don't matter). In `deploy/`: `npx wrangler secret put JOBS_ON --env dev`, then type `off`. Or in the Cloudflare dashboard: Workers & Pages → gamify-dev → Settings → Variables and Secrets → Add, type **Secret**, name `JOBS_ON`, value `off`. Pick Secret, not Text: the next deploy wipes a Text variable.
+- **On**: delete the secret (`npx wrangler secret delete JOBS_ON --env dev`, or delete it in the dashboard). No secret, or any value but `off`, runs the jobs every minute.
+- A deploy keeps the value: the deploy job sets only the secrets it lists.
+- Each environment has its own switch. Production gets it with its first release; use `--env production` there.
+
+While it is off, the Worker log shows `jobs: off` each minute and the backend is not called. The jobs still run once a day, in the 00:00 UTC minute (05:00 Dushanbe): photos are deleted on their date, and prize claims lapse within a day. Pushes due while it is off expire unsent, and nothing catches up.
+
+Turn it on before each event and before each test session on dev.
+
 ## Watch for
 
 The Worker retries once when the runtime drops its connection to the container before the request reaches the app (seen locally after each badge redirect). After a deploy, Workers & Pages → gamify-dev → Logs shows any `Error proxying request to container` lines; tell Claude if they appear.

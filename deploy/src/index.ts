@@ -13,6 +13,7 @@ interface Env {
   VAPID_PRIVATE_KEY: string
   VAPID_SUBJECT: string
   NEON_RESTORE_DAYS: string
+  JOBS_ON?: string // the switch: "off" leaves one run a day (deploy/README.md)
 }
 
 // Runs the FastAPI backend (deploy/Dockerfile). Static assets serve the frontend;
@@ -70,6 +71,10 @@ function retryable(method: string, path: string): boolean {
   return method === 'POST' && SAFE_SENDS.some((pattern) => pattern.test(path))
 }
 
+function jobsOff(env: Env): boolean {
+  return (env.JOBS_ON ?? '').trim().toLowerCase() === 'off'
+}
+
 export default {
   async fetch(request: Request, env: Env) {
     // The job runner is reached only by the scheduled trigger below, never from outside
@@ -94,8 +99,15 @@ export default {
     return container.fetch(request)
   },
 
-  // The cron in wrangler.jsonc, every minute: the backend runs each registered job and logs it in job_runs
-  async scheduled(_controller: ScheduledController, env: Env) {
+  // The cron in wrangler.jsonc, every minute: the backend runs each registered job and logs it in job_runs.
+  // With the secret JOBS_ON set to off, only the 00:00 UTC minute reaches the backend, so Neon can sleep.
+  async scheduled(controller: ScheduledController, env: Env) {
+    const at = new Date(controller.scheduledTime)
+    const daily = at.getUTCHours() === 0 && at.getUTCMinutes() === 0
+    if (jobsOff(env) && !daily) {
+      console.log('jobs: off')
+      return
+    }
     const res = await getContainer(env.BACKEND).fetch(
       new Request(`${env.APP_URL}/api/jobs/run`, { method: 'POST', headers: { 'X-Jobs-Secret': env.JOBS_SECRET } }),
     )

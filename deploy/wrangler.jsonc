@@ -25,7 +25,8 @@
         }
       ],
       "durable_objects": { "bindings": [{ "name": "BACKEND", "class_name": "Backend" }] },
-      // The job runner: one call a minute to POST /api/jobs/run (keeps the container awake all day)
+      // The job runner: one call a minute to POST /api/jobs/run (keeps the container awake all day).
+      // The secret JOBS_ON=off skips every minute but 00:00 UTC (deploy/README.md, "Jobs on and off")
       "triggers": { "crons": ["* * * * *"] },
       // Days Neon's restore history keeps old data (not a secret): the photo deletion log's last date
       "vars": { "NEON_RESTORE_DAYS": "7" }
