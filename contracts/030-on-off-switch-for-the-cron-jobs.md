@@ -1,5 +1,5 @@
 # Contract: On/off switch for the cron jobs
-Status: building
+Status: on-dev
 Base: e4e048a9f1
 Approved: 2026-11-17 by Manu
 Repo: gamify
