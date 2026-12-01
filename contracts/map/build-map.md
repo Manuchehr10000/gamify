@@ -1,6 +1,6 @@
 # Build map: gamify
 
-Map of: dev at 816a4eca9fa9, 2026-11-17
+Map of: dev at f9c198773fb4, 2026-11-17
 Counts: 24 tables · 61 endpoints · 18 screens
 Counted from: FastAPI routes and Alembic or SQL migrations in backend/, React Router routes in frontend/, by the size check's own code (D15). Code it can't read isn't on this map.
 Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand, here or in Notion.

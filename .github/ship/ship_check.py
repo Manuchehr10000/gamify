@@ -104,7 +104,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-KIT_VERSION = "0.18.0"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
+KIT_VERSION = "0.18.4"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
 CONFIG = "ship.json"
 CONTRACTS = "contracts"
 SYNC_FILE = "notion-sync.json"  # in .ship/ (git-ignored): hash of the repo text last copied to the tracker
@@ -120,7 +120,7 @@ CF_BOOKKEEPING = ("deploy/", DEPLOY_WORKFLOW)  # the deploy files setup copies, 
 CI_WORKFLOW = ".github/workflows/ship-check.yml"
 CI_SCRIPT = ".github/ship/ship_check.py"
 CI_NOTES = ".github/ship/README.md"
-CLOUD_SETTINGS = ".claude/settings.json"  # declared the plugin for cloud sessions (D59); setup now takes the kit out (D65)
+CLOUD_SETTINGS = ".claude/settings.json"  # setup takes the kit's plugin lines out (D65) and allows its Notion writes
 SECRETS_WORKFLOW = ".github/workflows/ship-secrets.yml"  # the secret scan on every other branch (D70)
 CI_GITLEAKS_CONFIG = ".github/ship/gitleaks.toml"
 GITLEAKS_IGNORE = ".gitleaksignore"  # the owner's allowed false alarms, one fingerprint each (D68)
@@ -1217,7 +1217,9 @@ DEPLOY_NOTE = {
     "devops": "deploy: your devops connects the server's deploy to the Ship check, so nothing deploys unless it "
               f"passes. Give them {CI_NOTES} (section \"Your devops\").",
     "cloudflare": f"deploy: set Cloudflare and Neon up as {CI_NOTES} says (section \"Cloudflare\"): dev and main "
-                  f"each deploy from {DEPLOY_WORKFLOW} after the Ship check passes, each with its own database.",
+                  f"each deploy from {DEPLOY_WORKFLOW} after the Ship check passes, each with its own database. "
+                  "First piece: a /api/health route that answers without a database query, for the uptime "
+                  "check; a check that reads the database keeps Neon awake and its free hours run out mid-month.",
 }
 
 
@@ -1409,11 +1411,12 @@ def cmd_setup(args) -> int:
     changed = install_ci(root)
     print(f"CI: the Ship check runs on GitHub on every push to dev and main ({CI_WORKFLOW}); "
           + (f"wrote {', '.join(changed)}" if changed else "files up to date") + f" (kit {KIT_VERSION})")
-    print(drop_plugin_declaration(root))
+    for line in settle_settings(root):
+        print(line)
     note = local_install_note(Path.home())
     if note:
         print(note)
-    if cfg.get("kit_line") != KIT_VERSION:
+    if not kit_line_current(cfg.get("kit_line")):
         print(f"Kit line: the project page's Facts must say `Kit: mg-ship-kit {KIT_VERSION}` → write it, then run "
               "`kit-mark` (ship-spec compares it with its own version before each job)")
     print(f"repo: {cfg['repo']} → the tracker's Repo column must say this for a row to be picked up here (D89); "
@@ -4092,21 +4095,31 @@ def install_ci(root: Path) -> list[str]:
     return changed
 
 
-def drop_plugin_declaration(root: Path) -> str:
-    """Take the kit out of the project's .claude/settings.json (D65). The plugin now comes from the owner's claude.ai
-    account, which keeps it current in chat and in Claude Code. A project-declared copy would outrank the account
-    copy on every machine that trusts the repo and update on its own schedule. Removes only the kit's own entries;
-    deletes the file if nothing else is left in it. Returns one line for setup's output."""
+# The kit's Notion calls: two reads (fetch a page, query the tracker) and two writes (update a page, create pages).
+# Each under both names Claude Code gives the Notion connector: `Notion` in a cloud session (or for a server the
+# owner added), `claude_ai_Notion` for the claude.ai connector on the owner's machine. A rule under the wrong name
+# matches nothing, so the owner was asked every time.
+NOTION_TOOLS = ("notion-fetch", "notion-query-data-sources", "notion-update-page", "notion-create-pages")
+NOTION_ALLOW = tuple(f"mcp__{server}__{tool}" for server in ("Notion", "claude_ai_Notion") for tool in NOTION_TOOLS)
+
+
+def settle_settings(root: Path) -> list[str]:
+    """Settle the project's .claude/settings.json. Takes the kit's plugin declaration out (D65): the plugin comes from
+    the owner's claude.ai account, and a project-declared copy would outrank it and update on its own schedule. Adds
+    allow rules for the kit's Notion reads and writes (tracker rows, Kit line, build map page), so Claude Code doesn't
+    ask the owner to approve each one. Keeps everything else in the file. Returns setup's lines."""
     path = root / CLOUD_SETTINGS
-    if not path.exists():
-        return "plugin: comes from your claude.ai account (Customize → Plugins); nothing declared in the repo."
-    try:
-        data = json.loads(path.read_text() or "{}")
-    except json.JSONDecodeError:
-        return (f"plugin: {CLOUD_SETTINGS} isn't valid JSON, so setup left it alone. If it names mg-ship-kit, "
-                "delete those lines by hand: the plugin comes from your claude.ai account now.")
-    if not isinstance(data, dict):
-        return f"plugin: {CLOUD_SETTINGS} isn't a JSON object, so setup left it alone."
+    data: object = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text() or "{}")
+        except json.JSONDecodeError:
+            return [f"settings: {CLOUD_SETTINGS} isn't valid JSON, so setup left it alone. Fix it by hand: take out "
+                    "any mg-ship-kit lines and allow " + " and ".join(NOTION_ALLOW) + "."]
+        if not isinstance(data, dict):
+            return [f"settings: {CLOUD_SETTINGS} isn't a JSON object, so setup left it alone."]
+    assert isinstance(data, dict)
+    out: list[str] = []
     before = json.dumps(data, sort_keys=True)
     markets = data.get("extraKnownMarketplaces")
     if isinstance(markets, dict):
@@ -4119,16 +4132,30 @@ def drop_plugin_declaration(root: Path) -> str:
             plugins.pop(k)
         if not plugins:
             data.pop("enabledPlugins")
-    if json.dumps(data, sort_keys=True) == before:
-        return "plugin: comes from your claude.ai account (Customize → Plugins); nothing declared in the repo."
-    if data:
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-        done = f"took the kit's lines out of {CLOUD_SETTINGS} (the rest stays)"
+    if json.dumps(data, sort_keys=True) != before:
+        out.append(f"plugin: took the kit's lines out of {CLOUD_SETTINGS}. The plugin comes from your claude.ai "
+                   "account now (D65); a copy declared in the repo would outrank it and update on its own.")
     else:
-        path.unlink()
-        done = f"deleted {CLOUD_SETTINGS}, which held only the kit's lines"
-    return (f"plugin: {done}. The plugin comes from your claude.ai account now (D65); a copy declared in the repo "
-            "would outrank it and update on its own. Commit the change.")
+        out.append("plugin: comes from your claude.ai account (Customize → Plugins); nothing declared in the repo.")
+    perms = data.setdefault("permissions", {})
+    if not isinstance(perms, dict):
+        out.append(f"settings: `permissions` in {CLOUD_SETTINGS} isn't an object, so setup added no Notion rules.")
+        return out
+    allow = perms.setdefault("allow", [])
+    if not isinstance(allow, list):
+        out.append(f"settings: `permissions.allow` in {CLOUD_SETTINGS} isn't a list, so setup added no Notion rules.")
+        return out
+    added = [r for r in NOTION_ALLOW if r not in allow]
+    allow.extend(added)
+    if added:
+        out.append(f"settings: allowed the kit's Notion calls in {CLOUD_SETTINGS} (fetch a page, query the tracker, "
+                   "update a page, create pages), on your machine and in the cloud, so Claude Code stops asking for "
+                   "each tracker read and update.")
+    if json.dumps(data, sort_keys=True) != before or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        out.append("Commit the change.")
+    return out
 
 
 def local_install_note(home: Path) -> str | None:
@@ -4204,6 +4231,17 @@ def clean_claude_md(cm: Path) -> list[str]:
                    "\"Rules the code can't show\":")
         msg += [f"  {l}" for l in edited]
     return msg
+
+
+def kit_minor(v: str | None) -> tuple[int, int]:
+    m = re.match(r"^(\d+)\.(\d+)", v or "")
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+def kit_line_current(line: str | None) -> bool:
+    """True when a Kit line needs no rewrite (D64, issue #43): ship-spec compares only the first two numbers, so a
+    line at this kit's major.minor, or newer, is current. A patch release asks for no Notion edit."""
+    return kit_minor(line) >= kit_minor(KIT_VERSION)
 
 
 def cmd_kit_mark(args) -> int:

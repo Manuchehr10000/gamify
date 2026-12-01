@@ -70,7 +70,7 @@ One-time setup (owner):
 
 1. **Cloudflare:** the Workers Paid plan ($5 a month, by card; Containers need it). Note the account ID and your `workers.dev` subdomain (Workers & Pages → your subdomain).
 2. **Cloudflare API token:** My Profile → API Tokens → Create Token → the "Edit Cloudflare Workers" template, scoped to this account. If the first deploy says the token can't push the container image, add the Containers permission the error names.
-3. **Neon:** create one project with two databases or branches, one for dev and one for production, and copy each connection string. Never point dev at production's database.
+3. **Neon:** create one project with two databases or branches, one for dev and one for production, and copy each connection string. Never point dev at production's database. Neon's free plan gives a set number of database hours a month, shared by both, and the database sleeps after 5 minutes with no queries. Anything that queries it every few minutes keeps it awake, and the hours run out mid-month. See Alerts below.
 4. **GitHub:** repo → Settings → Environments. Make two environments, `dev` and `production`. In each:
    - secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `DATABASE_URL` (that environment's Neon string), and any other secret the backend reads;
    - variable: `APP_URL`, the environment's link (`https://<app>-dev.<your-subdomain>.workers.dev` for dev).
@@ -82,7 +82,7 @@ The floor on this track:
 - **Backups.** Neon's restore history lives inside Neon and is short on the free plan, so it is not the floor's "daily backups kept off the server". Until the kit ships a daily dump, take one yourself (ask Claude for a scheduled `pg_dump` to a bucket outside Neon) and restore it once into a scratch database to prove it works.
 - **Before every migration:** make a Neon branch of the production database, or run the dump once by hand. Migrations run when the backend container starts.
 - **Rollback:** in `deploy/`, `npx wrangler rollback --env production` returns the Worker and its container to the previous version in one command; it doesn't touch the database. Rehearse it once on dev.
-- **Alerts:** Cloudflare doesn't watch whether the Live URL answers. Add an outside uptime check on it (ask Claude for a free one).
+- **Alerts:** Cloudflare doesn't watch whether the Live URL answers. Add an outside uptime check (ask Claude for a free one), and point it at `<Live URL>/api/health`, never at a page or route that reads the database. The backend needs that route, and it must answer without a query (ask Claude to add it through a piece). An uptime check that reads the database keeps Neon awake, and its free hours run out mid-month. The same goes for any job you schedule: a daily backup is fine, a job every few minutes is not.
 - **Secrets** live in the GitHub environments, never in the repo. For local runs put test values in `deploy/.dev.vars`, which git ignores.
 
 Proven so far on one project, and on `dev` only: the `main` → production half of the workflow has not run yet. Treat the first release as a test and watch it.

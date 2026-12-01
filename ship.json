@@ -85,7 +85,7 @@
     ".github/workflows/deploy.yml"
   ],
   "ci_since": "1bf5963f526f75bc4d5121ac82d06efe85758dbc",
-  "kit_line": "0.18.0",
+  "kit_line": "0.18.4",
   "repo": "gamify",
   "secrets_history": "2026-11-17: 1 found",
   "map_page": "https://app.notion.com/p/41ac62b4be608151b346eb6ec7a2ca32"
