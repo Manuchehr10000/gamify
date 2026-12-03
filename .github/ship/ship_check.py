@@ -104,7 +104,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-KIT_VERSION = "0.18.4"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
+KIT_VERSION = "0.18.5"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
 CONFIG = "ship.json"
 CONTRACTS = "contracts"
 SYNC_FILE = "notion-sync.json"  # in .ship/ (git-ignored): hash of the repo text last copied to the tracker
@@ -1413,6 +1413,9 @@ def cmd_setup(args) -> int:
           + (f"wrote {', '.join(changed)}" if changed else "files up to date") + f" (kit {KIT_VERSION})")
     for line in settle_settings(root):
         print(line)
+    note = settle_user_settings(Path.home())
+    if note:
+        print(note)
     note = local_install_note(Path.home())
     if note:
         print(note)
@@ -4095,12 +4098,26 @@ def install_ci(root: Path) -> list[str]:
     return changed
 
 
-# The kit's Notion calls: two reads (fetch a page, query the tracker) and two writes (update a page, create pages).
-# Each under both names Claude Code gives the Notion connector: `Notion` in a cloud session (or for a server the
-# owner added), `claude_ai_Notion` for the claude.ai connector on the owner's machine. A rule under the wrong name
-# matches nothing, so the owner was asked every time.
-NOTION_TOOLS = ("notion-fetch", "notion-query-data-sources", "notion-update-page", "notion-create-pages")
-NOTION_ALLOW = tuple(f"mcp__{server}__{tool}" for server in ("Notion", "claude_ai_Notion") for tool in NOTION_TOOLS)
+# The kit's Notion rules: one per name Claude Code gives the Notion connector — `Notion` in a cloud session (or for a
+# server the owner added), `claude_ai_Notion` for the claude.ai connector on the owner's machine. A bare server name
+# allows every tool on that server. 0.18.2–0.18.4 allowed four tools by name, and the owner was still asked whenever
+# Claude reached for any other Notion tool (search, for one); setup swaps those old rules for these.
+NOTION_ALLOW = ("mcp__Notion", "mcp__claude_ai_Notion")
+OLD_NOTION_ALLOW = tuple(f"mcp__{server}__{tool}" for server in ("Notion", "claude_ai_Notion") for tool in
+                         ("notion-fetch", "notion-query-data-sources", "notion-update-page", "notion-create-pages"))
+
+
+def allow_notion(data: dict) -> str | None:
+    """Put the kit's Notion rules in a settings object and take its older per-tool rules out. Returns what went wrong,
+    or None. Changes `data` in place."""
+    perms = data.setdefault("permissions", {})
+    if not isinstance(perms, dict):
+        return "`permissions` isn't an object"
+    allow = perms.setdefault("allow", [])
+    if not isinstance(allow, list):
+        return "`permissions.allow` isn't a list"
+    allow[:] = [r for r in allow if r not in OLD_NOTION_ALLOW] + [r for r in NOTION_ALLOW if r not in allow]
+    return None
 
 
 def settle_settings(root: Path) -> list[str]:
@@ -4137,25 +4154,47 @@ def settle_settings(root: Path) -> list[str]:
                    "account now (D65); a copy declared in the repo would outrank it and update on its own.")
     else:
         out.append("plugin: comes from your claude.ai account (Customize → Plugins); nothing declared in the repo.")
-    perms = data.setdefault("permissions", {})
-    if not isinstance(perms, dict):
-        out.append(f"settings: `permissions` in {CLOUD_SETTINGS} isn't an object, so setup added no Notion rules.")
+    after_plugin = json.dumps(data, sort_keys=True)
+    problem = allow_notion(data)
+    if problem:
+        out.append(f"settings: {problem} in {CLOUD_SETTINGS}, so setup added no Notion rules.")
         return out
-    allow = perms.setdefault("allow", [])
-    if not isinstance(allow, list):
-        out.append(f"settings: `permissions.allow` in {CLOUD_SETTINGS} isn't a list, so setup added no Notion rules.")
-        return out
-    added = [r for r in NOTION_ALLOW if r not in allow]
-    allow.extend(added)
-    if added:
-        out.append(f"settings: allowed the kit's Notion calls in {CLOUD_SETTINGS} (fetch a page, query the tracker, "
-                   "update a page, create pages), on your machine and in the cloud, so Claude Code stops asking for "
-                   "each tracker read and update.")
+    if json.dumps(data, sort_keys=True) != after_plugin:
+        out.append(f"settings: allowed every Notion tool in {CLOUD_SETTINGS}, on your machine and in the cloud, so "
+                   "Claude Code stops asking for each tracker read and update.")
     if json.dumps(data, sort_keys=True) != before or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         out.append("Commit the change.")
     return out
+
+
+def settle_user_settings(home: Path) -> str | None:
+    """Allow the kit's Notion rules in the owner's own ~/.claude/settings.json too. The project file only reaches a
+    session that runs in this repo with the file committed; the desktop app runs sessions in worktrees, and a session
+    in another repo or in several never reads it. Keeps everything else in the file. Returns setup's line, or None."""
+    path = home / ".claude" / "settings.json"
+    shown = "~/.claude/settings.json"
+    data: object = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text() or "{}")
+        except (json.JSONDecodeError, OSError):
+            return (f"settings: {shown} isn't valid JSON, so setup left it alone. Add "
+                    + " and ".join(NOTION_ALLOW) + " to permissions.allow by hand.")
+        if not isinstance(data, dict):
+            return f"settings: {shown} isn't a JSON object, so setup left it alone."
+    assert isinstance(data, dict)
+    before = json.dumps(data, sort_keys=True)
+    problem = allow_notion(data)
+    if problem:
+        return f"settings: {problem} in {shown}, so setup added no Notion rules there."
+    if json.dumps(data, sort_keys=True) == before and path.exists():
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    return (f"settings: allowed every Notion tool in {shown} too, so every repo and worktree on this machine stops "
+            "asking. Restart the Claude app to load it.")
 
 
 def local_install_note(home: Path) -> str | None:
