@@ -1,8 +1,8 @@
 # Contract: Oldest-wait warning and unique participants
-Status: draft
+Status: ready
 Tracker: https://app.notion.com/p/42bc62b4be60817197c3f289bfdffabf
 Head: 031-the-app-matches-the-console-mockups
-Approved: pending: the owner's go on the chain
+Approved: 2026-12-03 by Manu, go on chain 031-the-app-matches-the-console-mockups
 Repo: gamify
 
 From the head: The app matches the Console mockups

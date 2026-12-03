@@ -1,8 +1,8 @@
 # Contract: Log out on staff and admin pages
-Status: draft
+Status: ready
 Tracker: https://app.notion.com/p/42bc62b4be6081b1b79fe0189bdb9f7e
 Head: 031-the-app-matches-the-console-mockups
-Approved: pending: the owner's go on the chain
+Approved: 2026-12-03 by Manu, go on chain 031-the-app-matches-the-console-mockups
 Repo: gamify
 
 From the head: The app matches the Console mockups
