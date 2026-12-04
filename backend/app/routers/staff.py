@@ -1,11 +1,11 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 
 from app import accounts
-from app.auth import start_session
+from app.auth import end_staff_session, start_session
 from app.db import get_db
 
 router = APIRouter(prefix="/api/staff")
@@ -27,3 +27,10 @@ def login(body: Login, db: DbSession = Depends(get_db)) -> Token:
     if account is None:
         raise HTTPException(401, "wrong_secret")
     return Token(token=start_session(db, account))
+
+
+@router.post("/logout")
+def logout(authorization: str | None = Header(default=None), db: DbSession = Depends(get_db)) -> dict:
+    # «Выйти» on any staff or admin page: this device's session stops working. Repeating it is still OK.
+    end_staff_session(db, authorization)
+    return {"ok": True}

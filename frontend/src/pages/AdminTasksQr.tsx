@@ -34,6 +34,8 @@ export function AdminTasksQr() {
 
   return (
     <AdminShell
+      token={token}
+      onLogout={() => setToken(null)}
       title={t('qrSheet.title')}
       actions={(
         <Button icon="printer" block={false} onClick={() => window.print()} disabled={!tasks?.length}>{t('qrSheet.print')}</Button>

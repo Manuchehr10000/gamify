@@ -97,6 +97,8 @@ export function AdminLive() {
   const completions = { key: 'n', label: t('live.completions'), align: 'right' as const }
   return (
     <AdminShell
+      token={token}
+      onLogout={() => setToken(null)}
       title={t('live.title')}
       actions={(
         <>

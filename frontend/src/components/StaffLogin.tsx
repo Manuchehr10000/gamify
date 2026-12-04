@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError, tokens } from '../api'
+import { api, ApiError, logOut, tokens } from '../api'
 import { TextInput } from './console/staff'
 import { Button, Card, Icon, Screen } from './console/ui'
 
@@ -54,4 +54,17 @@ export function StaffLogin({ role, onLogin }: { role: 'desk' | 'admin' | 'stand'
       </Card>
     </Screen>
   )
+}
+
+// «Выйти» on every staff and admin page: ends this device's session, then the page shows its login card
+export function LogoutButton({ role, token, onDone, block = false }:
+  { role: 'desk' | 'admin' | 'stand' | 'moderator'; token: string; onDone: () => void; block?: boolean }) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  async function out() {
+    setBusy(true)
+    await logOut(role, token)
+    onDone()
+  }
+  return <Button variant="outline" icon="lock" busy={busy} block={block} onClick={out}>{t('staff.logout')}</Button>
 }

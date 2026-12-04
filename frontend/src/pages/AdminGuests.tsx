@@ -76,6 +76,8 @@ export function AdminGuests() {
 
   return (
     <AdminShell
+      token={token}
+      onLogout={() => setToken(null)}
       title={t('staff.guestsTitle')}
       actions={(
         <Button variant="outline" icon="download" block={false} onClick={() => download('/api/admin/guests/export', token, 'guests.csv').catch(fail)}>

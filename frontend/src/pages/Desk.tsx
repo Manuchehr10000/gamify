@@ -2,7 +2,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
-import { StaffLogin } from '../components/StaffLogin'
+import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { GuestRow, QrCard, TextInput } from '../components/console/staff'
 import { Button, Callout, Card, PageHeader, Screen } from '../components/console/ui'
 
@@ -95,7 +95,7 @@ export function Desk() {
   const searching = query.trim().length >= 2
   return (
     <Screen theme="light">
-      <PageHeader title={t('staff.deskTitle')} />
+      <PageHeader title={t('staff.deskTitle')} aside={<LogoutButton role="desk" token={token} onDone={() => setToken(null)} />} />
       <TextInput label={t('desk.search')} value={query} onChange={setQuery} autoFocus />
       {error && <Callout tone="danger">{error}</Callout>}
       {searching && results?.length === 0 && <p className="gc-empty gc-body">{t('desk.nothing')}</p>}

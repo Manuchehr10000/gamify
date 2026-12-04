@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 import { usePhotoDeletion } from '../../admin'
+import { LogoutButton } from '../StaffLogin'
 import { hhmm, type Stage } from '../../feed'
 import type { IconName } from './glyphs'
 import { InlineConfirm } from './rewards'
@@ -17,7 +18,9 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
 
 // The admin page frame in the skin's light theme: the menu (a side menu with woodgrain trim from 768px, a top bar that
 // scrolls sideways below it), one title with its actions, then the page. Printing leaves only the page content.
-export function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+// token and onLogout: the menu ends with «Администратор» and «Выйти», which signs this device out of every admin page
+export function AdminShell({ title, actions, children, token, onLogout }:
+  { title: string; actions?: ReactNode; children: ReactNode; token: string; onLogout: () => void }) {
   const { t } = useTranslation()
   const deletion = usePhotoDeletion().notice
   return (
@@ -42,6 +45,10 @@ export function AdminShell({ title, actions, children }: { title: string; action
             ))}
           </ul>
         </nav>
+        <div className="gc-admin-shell__account">
+          <span className="gc-admin-shell__role gc-caption">{t('staff.adminTitle')}</span>
+          <LogoutButton role="admin" token={token} onDone={onLogout} />
+        </div>
       </header>
       <main className="gc-admin-shell__main">
         <div className="gc-admin-shell__col">

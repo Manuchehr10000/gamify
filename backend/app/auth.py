@@ -31,6 +31,14 @@ def _session(db: DbSession, authorization: str | None) -> Session | None:
     return db.scalar(select(Session).where(Session.token_hash == _hash(authorization[7:])))
 
 
+def end_staff_session(db: DbSession, authorization: str | None) -> None:
+    """Ends the staff session of this token. A guest's token, or one already gone, is left as it is."""
+    s = _session(db, authorization)
+    if s is not None and s.role != "guest":
+        db.delete(s)
+        db.commit()
+
+
 def current_guest(
     authorization: str | None = Header(default=None), db: DbSession = Depends(get_db)
 ) -> Guest:

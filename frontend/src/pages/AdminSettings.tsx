@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { TFunction } from 'i18next'
 import { confirmed, usePhotoDeletion } from '../admin'
 import { api, ApiError, download, tokens } from '../api'
-import { StaffLogin } from '../components/StaffLogin'
+import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { THEMES, usePreviewFonts, type Skin } from '../components/console/skin'
 import { Card as ConsoleCard, Stripe } from '../components/console/ui'
 import { Button, Card, Input } from '../components/ui'
@@ -106,7 +106,13 @@ function SettingsPage({ token, tab, setTab, loggedOut }:
   return (
     <main className="min-h-dvh bg-slate-50 px-4 py-8 text-slate-900">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-        <h1 className="text-xl font-semibold">{t('settingsAdmin.title')}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold">{t('settingsAdmin.title')}</h1>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-slate-600">{t('staff.adminTitle')}</span>
+            <LogoutButton role="admin" token={token} onDone={loggedOut} />
+          </div>
+        </div>
         {deletion && (
           <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{deletion}</p>
         )}

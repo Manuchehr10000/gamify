@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, api, blob, tokens } from '../api'
-import { StaffLogin } from '../components/StaffLogin'
+import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { HallSwitch, StatTile } from '../components/console/staff'
 import { Amount, Button, Callout, Checkbox, Loading, MessageCard, Screen, Spinner, Stripe } from '../components/console/ui'
 import { hhmm } from '../feed'
@@ -67,6 +67,7 @@ export function Moderate() {
       <header className="gc-moderate-head">
         <h1 className="gc-moderate-head__name gc-display-m">{queue?.moderator ?? t('staff.moderatorTitle')}</h1>
         <Checkbox checked={top20} onChange={setTop20}>{t('moderate.top20')}</Checkbox>
+        <LogoutButton role="moderator" token={token} onDone={() => setToken(null)} />
         <Stripe className="gc-moderate-head__stripe" />
       </header>
       {queue && (

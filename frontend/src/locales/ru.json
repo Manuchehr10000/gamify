@@ -22,7 +22,8 @@
     "enter": "Войти",
     "wrong": "Неверный PIN-код или пароль",
     "standTitle": "Стенд партнёра",
-    "moderatorTitle": "Модерация"
+    "moderatorTitle": "Модерация",
+    "logout": "Выйти"
   },
   "desk": {
     "search": "Имя, фамилия или телефон",

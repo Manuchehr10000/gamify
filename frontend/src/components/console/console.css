@@ -1069,7 +1069,12 @@ html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [dat
 .gc-admin-shell { display: flex; flex-direction: column; min-height: 100dvh; width: 100%; color: var(--ink); }
 .gc-admin-shell__bar { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface); border-bottom: var(--border-w) solid var(--border); padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .gc-admin-shell__trim { order: 3; height: var(--space-2); flex-shrink: 0; }
-.gc-admin-shell__nav { min-width: 0; }
+.gc-admin-shell__bar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.gc-admin-shell__nav { flex: 1 1 0; min-width: 0; }
+/* «Администратор» and «Выйти»: fixed at the end of the top bar on a phone, at the foot of the side menu from 768px */
+.gc-admin-shell__account { display: flex; flex-direction: column; flex-shrink: 0; align-items: stretch; gap: var(--space-1); padding: var(--space-2) var(--space-4) var(--space-2) 0; }
+.gc-admin-shell__role { color: var(--ink-muted); white-space: nowrap; text-align: center; }
+.gc-admin-shell__trim { flex-basis: 100%; }
 .gc-admin-shell__nav-list { display: flex; gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-4); list-style: none; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; overscroll-behavior-x: contain; }
 .gc-admin-shell__nav-li { flex-shrink: 0; }
 .gc-admin-shell__nav-link { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding: 0 var(--space-3); border: var(--border-w) solid var(--surface); border-radius: var(--radius-0); color: var(--ink-muted); text-decoration: none; white-space: nowrap; }
@@ -1089,6 +1094,11 @@ html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [dat
   .gc-admin-shell__bar { position: sticky; top: 0; flex: 0 0 240px; width: 240px; height: 100dvh; padding-right: var(--space-2); border-bottom: 0; border-right: var(--border-w) solid var(--border); overflow-y: auto; }
   .gc-admin-shell__trim { order: 0; position: absolute; top: 0; right: 0; bottom: 0; width: var(--space-2); height: auto; }
   .gc-admin-shell__nav-list { flex-direction: column; padding: var(--space-6) var(--space-3); overflow: visible; }
+  .gc-admin-shell__bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .gc-admin-shell__nav { flex: 1 0 auto; }
+  .gc-admin-shell__account { gap: var(--space-2); padding: var(--space-4) var(--space-3) var(--space-6); }
+  .gc-admin-shell__role { text-align: left; }
+  .gc-admin-shell__trim { flex-basis: auto; }
   .gc-admin-shell__nav-link { white-space: normal; }
   .gc-admin-shell__nav-link--active { box-shadow: inset var(--stripe-h) 0 0 var(--primary); }
   .gc-admin-shell__main { flex: 1 1 auto; padding-top: var(--space-8); padding-right: var(--space-8); padding-left: var(--space-8); }

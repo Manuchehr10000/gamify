@@ -55,3 +55,10 @@ export const tokens = {
   set: (key: TokenKey, value: string) => localStorage.setItem(`${key}_token`, value),
   clear: (key: TokenKey) => localStorage.removeItem(`${key}_token`),
 }
+
+// «Выйти»: the server ends this device's session, then this device forgets it. Forgotten even if the server can't be
+// reached, so the page still locks; the next request with the old token would be refused anyway once it is ended.
+export async function logOut(key: Exclude<TokenKey, 'guest'>, token: string | null): Promise<void> {
+  if (token) await api('/api/staff/logout', { token, method: 'POST' }).catch(() => undefined)
+  tokens.clear(key)
+}

@@ -143,6 +143,8 @@ export function AdminTasks() {
 
   return (
     <AdminShell
+      token={token}
+      onLogout={() => setToken(null)}
       title={t('tasksAdmin.title')}
       actions={(
         <>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
-import { StaffLogin } from '../components/StaffLogin'
+import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { Button, Card, Icon, Loading, MessageCard, Screen } from '../components/console/ui'
 import { hhmm } from '../feed'
 
@@ -55,7 +55,8 @@ export function Stand() {
   if (!token) return <StaffLogin role="stand" onLogin={setToken} />
 
   if (state.kind === 'loading') return <Screen theme="light" center><Loading /></Screen>
-  if (state.kind === 'message') return <Screen theme="light" center><MessageCard icon="alert" title={state.text} /></Screen>
+  const logout = <LogoutButton role="stand" token={token} onDone={() => setToken(null)} />
+  if (state.kind === 'message') return <Screen theme="light" center><MessageCard icon="alert" title={state.text} />{logout}</Screen>
 
   const { handover, issuedNow } = state
   return (
@@ -85,6 +86,7 @@ export function Stand() {
           </div>
         )}
       </Card>
+      {logout}
     </Screen>
   )
 }
