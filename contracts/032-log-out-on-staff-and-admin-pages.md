@@ -1,5 +1,5 @@
 # Contract: Log out on staff and admin pages
-Status: building
+Status: on-dev
 Base: 731de093d7
 Tracker: https://app.notion.com/p/42bc62b4be6081b1b79fe0189bdb9f7e
 Head: 031-the-app-matches-the-console-mockups
