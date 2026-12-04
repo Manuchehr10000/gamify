@@ -996,6 +996,9 @@ html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [dat
 .gc-hall-board__titles { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .gc-hall-board__event { margin: 0; color: var(--ink-muted); font-family: var(--font-sans); font-weight: 600; font-size: max(var(--hall-min-font), 24px); line-height: 1.2; }
 .gc-hall-board__title { margin: 0; color: var(--primary-ink); overflow-wrap: anywhere; }
+.gc-hall-board__title-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); min-width: 0; }
+.gc-hall-board__title-row .gc-hall-board__title { flex: 1 1 auto; min-width: 0; }
+.gc-hall-board__clock { flex: none; color: var(--ink-muted); font-family: var(--font-score); font-weight: 700; font-size: max(var(--hall-min-font), 36px); line-height: 1.1; }
 .gc-hall-board__stripe { margin: 0 calc(-1 * var(--space-6)); }
 .gc-hall-board__notice { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-family: var(--font-sans); font-weight: 600; }
 .gc-hall-board__notice--frozen { color: var(--warning-ink); font-size: max(var(--hall-min-font), 28px); line-height: 1.2; }
@@ -1054,7 +1057,7 @@ html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [dat
   .gc-hall-board__screen { padding: var(--space-6) var(--space-12); gap: var(--space-4); }
   .gc-hall-board__stripe { margin: 0 calc(-1 * var(--space-12)); }
   .gc-hall-board__event { font-size: max(var(--hall-min-font), clamp(24px, min(2vw, 3.2vh), 40px)); }
-  .gc-hall-board__title { font-size: max(var(--hall-min-font), clamp(32px, min(2.4vw, 4vh), 48px)); line-height: 1.4; }
+  .gc-hall-board__title, .gc-hall-board__clock { font-size: max(var(--hall-min-font), clamp(32px, min(2.4vw, 4vh), 48px)); line-height: 1.4; }
   .gc-hall-board__row { gap: var(--space-8); padding: 0; }
   .gc-hall-board__place { font-size: max(var(--hall-min-font), clamp(36px, min(3.4vw, 4.6vh), 72px)); line-height: 1; }
   .gc-hall-board__name { font-size: max(var(--hall-min-font), clamp(28px, min(3vw, 4.2vh), 64px)); }

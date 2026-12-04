@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { API_URL, api } from '../api'
 import { BadgeIcons } from '../components/console/rewards'
 import { Icon, Shell, Stripe } from '../components/console/ui'
+import { hhmm } from '../feed'
 import type { Hall as HallData, HallLogo, HallMode } from '../rating'
 
 const POLL_MS = 10_000
@@ -298,7 +299,7 @@ export function Hall() {
           </p>
         )}
         <div key={view === 'logos' ? `logos-${visibleKey}` : view} className="gc-hall-board__slide">
-          {(view === 'air' || view === 'top') && <Top hall={hall} />}
+          {(view === 'air' || view === 'top') && <Top hall={hall} now={now} />}
           {view === 'push' && <p className="gc-hall-board__push">{push}</p>}
           {view === 'countdown' && hall?.next && (
             <div className="gc-hall-board__countdown">
@@ -307,7 +308,7 @@ export function Hall() {
               <p className="gc-hall-board__countdown-left gc-num">{remaining(Date.parse(hall.next.at) - now)}</p>
             </div>
           )}
-          {view === 'countdown' && !hall?.next && <Top hall={hall} />}
+          {view === 'countdown' && !hall?.next && <Top hall={hall} now={now} />}
           {visibleLogos && (
             <div className="gc-hall-board__logos">
               <p className="gc-hall-board__logos-title">{t('hall.partners')}</p>
@@ -326,12 +327,16 @@ export function Hall() {
   )
 }
 
-// The top 10 in huge type, as 007: the frozen places with «Итоги зафиксированы» once the admin froze them
-function Top({ hall }: { hall: HallData | null }) {
+// The top 10 in huge type, as 007: the frozen places with «Итоги зафиксированы» once the admin froze them. The event
+// time (HH:MM, Dushanbe) sits beside «Топ-10»: the server's clock, kept running by the screen's own while offline
+function Top({ hall, now }: { hall: HallData | null; now: number }) {
   const { t } = useTranslation()
   return (
     <>
-      <h1 className="gc-hall-board__title gc-display-xl">{t('hall.title')}</h1>
+      <div className="gc-hall-board__title-row">
+        <h1 className="gc-hall-board__title gc-display-xl">{t('hall.title')}</h1>
+        {hall && <time className="gc-hall-board__clock gc-num">{hhmm(new Date(now).toISOString())}</time>}
+      </div>
       {hall?.frozen && (
         <p className="gc-hall-board__notice gc-hall-board__notice--frozen" role="status">
           <Icon name="lock" size={40} />

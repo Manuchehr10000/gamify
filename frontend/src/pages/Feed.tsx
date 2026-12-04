@@ -161,9 +161,9 @@ export function Feed() {
         />
       )}
       <Wallet feed={feed} />
+      <Body feed={feed} />
       <NavRow to="/market" icon="bag" tone="market" label={t('feed.toMarket')} />
       <NavRow to="/app/rating" icon="trophy" label={t('feed.toRating')} />
-      <Body feed={feed} />
     </Screen>
   )
 }
