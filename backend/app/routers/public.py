@@ -24,6 +24,12 @@ def logo(partner_id: int, db: DbSession = Depends(get_db)) -> Response:
         "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=3600"})
 
 
+@router.get("/health")
+def health() -> dict:
+    """For the uptime check: the container is up. Touches no database, so it says nothing about Neon."""
+    return {"ok": True}
+
+
 class Version(BaseModel):
     version: int
     # The event's skin, so pages that poll the version also switch their look
