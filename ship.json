@@ -38,6 +38,7 @@
       "@fontsource/pt-mono",
       "@fontsource/pt-serif",
       "@fontsource/tektur",
+      "@fontsource/unbounded",
       "@hookform/resolvers",
       "@reduxjs/toolkit",
       "@tailwindcss/vite",

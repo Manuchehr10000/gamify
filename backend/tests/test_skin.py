@@ -18,7 +18,7 @@ def put_skin(client, h, value, version, confirm=False):
 
 def test_the_four_skins_show_with_console_chosen(client, admin):
     s = skin_setting(client, admin)
-    assert (s["text"], s["choices"], s["effect"]) == ("console", ["console", "steampunk", "space", "ornament"], "now")
+    assert (s["text"], s["choices"], s["effect"]) == ("console", ["console", "steampunk", "space", "ornament", "forum"], "now")
     # Phones, the hall and the staff login pages read it with no login
     assert client.get("/api/version").json()["skin"] == "console"
 
@@ -74,7 +74,7 @@ CSS = (CONSOLE / "console.css").read_text("utf-8")
 SKIN_TS = (CONSOLE / "skin.ts").read_text("utf-8")
 # Skin: (dark theme for guests and the hall, light theme for staff and admins)
 THEMES = {"console": ("console", "label"), "steampunk": ("brass", "parchment"), "space": ("orbit", "station"),
-          "ornament": ("lapis", "suzani")}
+          "ornament": ("lapis", "suzani"), "forum": ("forum", "forum-light")}
 
 
 def families(css: str) -> set[str]:
@@ -91,7 +91,9 @@ def stack(skin: str) -> set[str]:
 
 def test_the_skin_names_and_the_confirmation_are_in_russian():
     assert RU["settingsAdmin"]["choices"]["skin"] == {
-        "console": "Консоль", "steampunk": "Стимпанк", "space": "Космос", "ornament": "Таджикский орнамент"}
+        "console": "Консоль", "steampunk": "Стимпанк", "space": "Космос", "ornament": "Таджикский орнамент",
+        "forum": "Маркетинг Форум"}
+    assert RU["settingsAdmin"]["choices"]["theme"] == {"forum": "Форум", "forum-light": "Форум светлый"}
     assert RU["settingsAdmin"]["impact"]["skin"] == "Оформление сменится на всех экранах: у гостей, на стойках и в зале"
     assert RU["settingsAdmin"]["fields"]["settings"]["skin"]
 
@@ -135,8 +137,9 @@ def test_every_skins_text_faces_carry_tajik_letters():
     for skin in THEMES:
         css = (CONSOLE / "fonts" / f"{skin}.css").read_text("utf-8")
         tajik = {fam for fam, sub in re.findall(r"font-family: '([^']+)'.*?-(cyrillic-ext)-\d+-normal", css)}
-        # JetBrains Mono sets IDs and counts, Pixelify Sans numbers only (Exo 2 follows it for any letter)
-        assert families(css) - {"JetBrains Mono", "Pixelify Sans"} <= tajik, skin
+        # JetBrains Mono sets IDs and counts, Pixelify Sans and Unbounded numbers only (Exo 2 and Montserrat follow
+        # them for any letter)
+        assert families(css) - {"JetBrains Mono", "Pixelify Sans", "Unbounded"} <= tajik, skin
     # A display face with no ҳ is followed by the same skin's face that has it
     for face, then in (("Press Start 2P", "Exo 2"), ("Old Standard TT", "PT Serif"), ("Philosopher", "Noto Sans")):
         assert re.search(rf'"{face}", "{then}"', CSS), face
@@ -156,3 +159,28 @@ def test_only_the_settings_previews_load_the_other_skins_fonts():
     # The first paint waits for the skin's faces' stylesheet, so a reload shows no fallback faces first
     ready = SKIN_TS[SKIN_TS.index("export async function skinReady"):SKIN_TS.index("function subscribe")]
     assert "await loadFonts(current)" in ready
+
+
+def test_the_forum_skin_sets_letters_in_montserrat_and_only_digits_in_unbounded():
+    css = (CONSOLE / "fonts" / "forum.css").read_text("utf-8")
+    assert families(css) == {"Montserrat", "Unbounded"}
+    weights = {int(w) for w in re.findall(r"font-family: 'Montserrat'; font-style: normal; font-weight: (\d+)", css)}
+    assert weights == {400, 500, 600, 700, 800}
+    # Unbounded has no Tajik letters: one face, weight 800, its range the ten digits, so it never draws a letter
+    unbounded = re.findall(r"@font-face \{ font-family: 'Unbounded';[^}]*\}", css)
+    assert len(unbounded) == 1 and "font-weight: 800;" in unbounded[0]
+    assert unbounded[0].endswith("unicode-range: U+0030-0039; }")
+    # Headings and text in Montserrat; numbers in Unbounded, with Montserrat for whatever is not a digit
+    block = next(b for sel, b in re.findall(r"([^{}]+)\{([^}]*)\}", CSS) if '[data-theme="forum"]' in sel and "--font-sans" in b)
+    assert '--font-display: "Montserrat"' in block and '--font-sans: "Montserrat"' in block
+    assert '--font-score: "Unbounded", "Montserrat"' in block
+
+
+def test_the_forum_themes_are_flat_with_pill_buttons():
+    themes = {t: dict(re.findall(r"(--[\w-]+): ([^;]+);", b)) for sel, b in re.findall(r"([^{}]+)\{([^}]*)\}", CSS)
+              for t in ("forum", "forum-light") if sel.strip().endswith(f'[data-theme="{t}"]') and "--ground:" in b}
+    dark, light = themes["forum"], themes["forum-light"]
+    assert (dark["--ground"], dark["--primary"], dark["--on-primary"], dark["--coin"]) == ("#1e20b6", "#fed046", "#14158a", "#fed046")
+    assert (light["--ground"], light["--surface"], light["--primary"], light["--on-primary"]) == ("#eef0fb", "#ffffff", "#1e20b6", "#ffffff")
+    assert dark["--shadow-raised"] == "none" and light["--shadow-raised"] == "0 6px 18px rgba(20,21,138,0.15)"
+    assert ':is([data-theme="forum"], [data-theme="forum-light"]) .gc-button { border-radius: 999px; }' in CSS

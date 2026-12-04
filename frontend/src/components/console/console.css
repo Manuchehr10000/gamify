@@ -1,7 +1,7 @@
-/* Gamify Console, ported from the design system in its four skins (skin.ts): each has a dark theme for guests
-   and the hall (Console, Brass, Orbit, Lapis) and a light one for staff (Label, Parchment, Station, Suzani). Every
-   value is a token set on the element with data-theme: Screen puts the event skin's theme on <html> while a console
-   screen is open, so the screens not yet in the look keep their own. */
+/* Gamify Console, ported from the design system in its five skins (skin.ts): each has a dark theme for guests
+   and the hall (Console, Brass, Orbit, Lapis, Forum) and a light one for staff (Label, Parchment, Station, Suzani,
+   Forum light). Every value is a token set on the element with data-theme: Screen puts the event skin's theme on
+   <html> while a console screen is open, so the screens not yet in the look keep their own. */
 
 [data-theme="console"] {
   --ground: #110e0c;
@@ -344,6 +344,92 @@
   --glow: none;
 }
 
+/* Marketing Forum: Форум (dark) and Форум светлый (light), in the forum's own colours: royal blue, white and yellow,
+   flat, with no textures and no hard shadows */
+[data-theme="forum"] {
+  --ground: #1e20b6;
+  --surface: #14158a;
+  --surface-raised: #2a2cc4;
+  --surface-sunken: #10116e;
+  --line: rgba(255,255,255,0.12);
+  --border: #8f92e8;
+  --ink: #ffffff;
+  --ink-muted: #c9cbf5;
+  --stripe-red: #fed046;
+  --stripe-orange: #ffffff;
+  --stripe-amber: #a9b4ff;
+  --wood-dark: #10116e;
+  --wood: #14158a;
+  --wood-light: #2a2cc4;
+  --primary: #fed046;
+  --primary-pressed: #f0bc1f;
+  --on-primary: #14158a;
+  --primary-ink: #fed046;
+  --coin: #fed046;
+  --on-coin: #14158a;
+  --coin-ink: #fed046;
+  --xp: #a9b4ff;
+  --on-xp: #14158a;
+  --xp-ink: #a9b4ff;
+  --success: #5fe3a1;
+  --success-ink: #5fe3a1;
+  --warning: #fed046;
+  --warning-ink: #fed046;
+  --danger: #ff9b8f;
+  --on-danger: #14158a;
+  --danger-ink: #ff9b8f;
+  --focus: #ffffff;
+  --shadow-ink: #14158a;
+  --shadow-raised: none;
+  --shadow-pressed: none;
+  --shadow-screen: none;
+  --radius-0: 16px;
+  --radius-1: 999px;
+  --glow: none;
+}
+
+[data-theme="forum-light"] {
+  --ground: #eef0fb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f2f3fc;
+  --line: #d5d8f0;
+  --border: #7a7eb0;
+  --ink: #121436;
+  --ink-muted: #4a4e7a;
+  --stripe-red: #fed046;
+  --stripe-orange: #1e20b6;
+  --stripe-amber: #a9b4ff;
+  --wood-dark: #14158a;
+  --wood: #1e20b6;
+  --wood-light: #2a2cc4;
+  --primary: #1e20b6;
+  --primary-pressed: #14158a;
+  --on-primary: #ffffff;
+  --primary-ink: #1e20b6;
+  --coin: #fed046;
+  --on-coin: #14158a;
+  --coin-ink: #8a6200;
+  --xp: #1e20b6;
+  --on-xp: #ffffff;
+  --xp-ink: #1e20b6;
+  --success: #0b7a4b;
+  --success-ink: #0b7a4b;
+  --warning: #fed046;
+  --warning-ink: #8a5800;
+  --danger: #c02a1a;
+  --on-danger: #ffffff;
+  --danger-ink: #c02a1a;
+  --focus: #1e20b6;
+  --shadow-ink: #14158a;
+  --shadow-raised: 0 6px 18px rgba(20,21,138,0.15);
+  --shadow-pressed: none;
+  --shadow-screen: none;
+  --radius-0: 16px;
+  --radius-1: 999px;
+  --glow: none;
+}
+
 /* Space and size: one set for every theme */
 [data-theme] {
   --space-1: 4px;
@@ -426,6 +512,28 @@
   --trim-bg: radial-gradient(circle, var(--wood-light) 0 2.5px, var(--wood-dark) 3px 4px, var(--wood-light) 4.5px 5.5px, transparent 6px) center / 22px 22px, conic-gradient(from 45deg, var(--wood) 25%, var(--wood-dark) 0 50%, var(--wood) 0 75%, var(--wood-dark) 0) center / 11px 11px;
 }
 
+/* Marketing Forum: Montserrat for every letter and heading, Unbounded for digits only (its face holds 0-9 alone, so
+   the letters of a number's line stay in Montserrat); flat grounds and trim, pill buttons and chips */
+[data-theme="forum"], [data-theme="forum-light"] {
+  --font-display: "Montserrat", system-ui, sans-serif;
+  --font-score: "Unbounded", "Montserrat", system-ui, sans-serif;
+  --font-sans: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Montserrat", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --display-weight: 800; --display-case: none;
+  --display-xl-size: 40px; --display-xl-lh: 48px;
+  --display-l-size: 26px; --display-l-lh: 32px;
+  --display-m-size: 18px; --display-m-lh: 24px;
+  --display-s-size: 12px; --display-s-lh: 16px; --display-s-ls: 0.08em;
+  --ground-bg: var(--ground);
+  --trim-bg: var(--wood);
+}
+:is([data-theme="forum"], [data-theme="forum-light"]) .gc-button { border-radius: 999px; }
+:is([data-theme="forum"], [data-theme="forum-light"]) :is(.gc-text-input__field, .gc-text-area__field) { box-shadow: none; }
+:is([data-theme="forum"], [data-theme="forum-light"]) :is(.gc-hall-board__screen, .gc-welcome-hero, .gc-result-card, .gc-message-card) { border-radius: 20px; }
+/* A stripe across the top of a rounded card follows its corners */
+:is([data-theme="forum"], [data-theme="forum-light"]) .gc-stripe:first-child:not(.gc-page-header__stripe) { overflow: hidden; border-radius: calc(var(--radius-0) - var(--border-w)) calc(var(--radius-0) - var(--border-w)) 0 0; }
+:is([data-theme="forum"], [data-theme="forum-light"]) :is(.gc-welcome-hero, .gc-result-card, .gc-message-card) > .gc-stripe:first-child { border-radius: 18px 18px 0 0; }
+
 /* The page behind the screen and the browser bar: dark ground, also when the page is pulled past its end */
 html[data-theme],
 html[data-theme] body {
@@ -433,8 +541,8 @@ html[data-theme] body {
   color: var(--ink);
   color-scheme: light;
 }
-html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [data-theme="lapis"]),
-html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [data-theme="lapis"]) body {
+html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [data-theme="lapis"], [data-theme="forum"]),
+html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [data-theme="lapis"], [data-theme="forum"]) body {
   color-scheme: dark;
 }
 
@@ -941,7 +1049,7 @@ html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [dat
 /* QR card: the code on a light quiet zone in both themes, so scanners read it */
 .gc-qr-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); min-width: 0; margin: 0; padding: var(--space-6) var(--space-4); text-align: center; background: var(--surface); color: var(--ink); border: var(--border-w) solid var(--border); border-radius: var(--radius-0); box-shadow: var(--shadow-raised); }
 .gc-qr-card__quiet { width: 100%; max-width: 320px; padding: var(--space-4); background: var(--ink); border: var(--border-w) solid var(--shadow-ink); border-radius: var(--radius-0); }
-:is([data-theme="label"], [data-theme="parchment"], [data-theme="station"], [data-theme="suzani"]) .gc-qr-card__quiet { background: var(--surface-raised); }
+:is([data-theme="label"], [data-theme="parchment"], [data-theme="station"], [data-theme="suzani"], [data-theme="forum-light"]) .gc-qr-card__quiet { background: var(--surface-raised); }
 .gc-qr-card__quiet > svg { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; shape-rendering: crispEdges; }
 .gc-qr-card__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; max-width: 100%; }
 .gc-qr-card__title { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
@@ -1205,7 +1313,7 @@ html:is([data-theme="console"], [data-theme="brass"], [data-theme="orbit"], [dat
   .gc-data-table__th { position: static; background: none; }
   .gc-qr-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gc-qr-card { break-inside: avoid; page-break-inside: avoid; background: none; box-shadow: none; color: var(--shadow-ink); border: var(--border-w) dashed var(--shadow-ink); padding: var(--space-4); }
-  .gc-qr-card__quiet, :is([data-theme="label"], [data-theme="parchment"], [data-theme="station"], [data-theme="suzani"]) .gc-qr-card__quiet { background: none; border: 0; padding: var(--space-2); }
+  .gc-qr-card__quiet, :is([data-theme="label"], [data-theme="parchment"], [data-theme="station"], [data-theme="suzani"], [data-theme="forum-light"]) .gc-qr-card__quiet { background: none; border: 0; padding: var(--space-2); }
   .gc-qr-card__subtitle, .gc-qr-card__caption { color: var(--shadow-ink); }
 }
 

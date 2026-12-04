@@ -3,7 +3,7 @@ import { api } from '../../api'
 
 // The event's look: one skin per event, set by an admin in «Настройки». Each has a dark theme for guests and the hall
 // and a light one for staff and admins; layout, words and behaviour are the same in all of them.
-const SKINS = ['console', 'steampunk', 'space', 'ornament'] as const
+const SKINS = ['console', 'steampunk', 'space', 'ornament', 'forum'] as const
 export type Skin = (typeof SKINS)[number]
 export type Shade = 'dark' | 'light'
 
@@ -12,6 +12,7 @@ export const THEMES: Record<Skin, Record<Shade, string>> = {
   steampunk: { dark: 'brass', light: 'parchment' },
   space: { dark: 'orbit', light: 'station' },
   ornament: { dark: 'lapis', light: 'suzani' },
+  forum: { dark: 'forum', light: 'forum-light' },
 }
 
 // Each skin's faces are their own stylesheet, fetched when a page first shows that skin
@@ -20,6 +21,7 @@ const FONTS: Record<Skin, () => Promise<unknown>> = {
   steampunk: () => import('./fonts/steampunk.css'),
   space: () => import('./fonts/space.css'),
   ornament: () => import('./fonts/ornament.css'),
+  forum: () => import('./fonts/forum.css'),
 }
 
 const KEY = 'skin'
