@@ -16,11 +16,11 @@ def put_skin(client, h, value, version, confirm=False):
     return client.put(path, json={"value": value, "version": version}, headers=h)
 
 
-def test_the_four_skins_show_with_console_chosen(client, admin):
+def test_the_skins_show_with_forum_chosen(client, admin):
     s = skin_setting(client, admin)
-    assert (s["text"], s["choices"], s["effect"]) == ("console", ["console", "steampunk", "space", "ornament", "forum"], "now")
+    assert (s["text"], s["choices"], s["effect"]) == ("forum", ["forum", "console", "steampunk", "space", "ornament"], "now")
     # Phones, the hall and the staff login pages read it with no login
-    assert client.get("/api/version").json()["skin"] == "console"
+    assert client.get("/api/version").json()["skin"] == "forum"
 
 
 def test_saving_a_skin_asks_first_and_cancelling_changes_nothing(client, admin):
@@ -32,7 +32,7 @@ def test_saving_a_skin_asks_first_and_cancelling_changes_nothing(client, admin):
     assert r.json()["detail"]["impact"] == [{"code": "skin"}]
     # Nothing kept: the skin, the version phones poll and the log are as before
     assert client.get("/api/version").json() == before
-    assert skin_setting(client, admin)["text"] == "console"
+    assert skin_setting(client, admin)["text"] == "forum"
     assert log(client, admin, kind="settings") == []
 
 
@@ -46,7 +46,7 @@ def test_a_confirmed_skin_reaches_every_page_and_the_log(client, admin):
     now = client.get("/api/version").json()
     assert now["skin"] == "steampunk" and now["version"] > before
     (event,) = log(client, admin, kind="settings")
-    assert (event["item"], event["old_value"], event["new_value"]) == ("skin", "console", "steampunk")
+    assert (event["item"], event["old_value"], event["new_value"]) == ("skin", "forum", "steampunk")
     assert event["staff_name"]
 
 
@@ -55,14 +55,14 @@ def test_an_unknown_skin_is_refused(client, admin):
     r = put_skin(client, admin, "neon", s["version"], confirm=True)
     assert r.status_code == 400, r.text
     assert r.json()["detail"]["code"] == "bad_value"
-    assert client.get("/api/version").json()["skin"] == "console"
+    assert client.get("/api/version").json()["skin"] == "forum"
 
 
 def test_only_an_admin_changes_the_skin(client, admin):
     s = skin_setting(client, admin)
     desk = staff_headers(client, "desk")
     assert put_skin(client, desk, "space", s["version"], confirm=True).status_code in (401, 403)
-    assert client.get("/api/version").json()["skin"] == "console"
+    assert client.get("/api/version").json()["skin"] == "forum"
 
 
 # The pages: the theme each skin puts on guest and staff screens, its fonts and its words

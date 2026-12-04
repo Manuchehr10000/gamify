@@ -38,7 +38,7 @@ function stored(): Skin | null {
 }
 
 let remembered = stored()
-let current: Skin = remembered ?? 'console'
+let current: Skin = remembered ?? 'forum'
 const listeners = new Set<() => void>()
 
 // From every /api/version answer: kept for the next page (Console too), and a new skin switches every open console
@@ -59,7 +59,7 @@ export function setSkin(skin: unknown) {
 }
 
 // The first paint waits for the skin and its faces' stylesheet, so it never flashes Console or the fallback faces
-// first. A phone that has never seen a skin asks the server once; with no answer in time it opens in Console.
+// first. A phone that has never seen a skin asks the server once; with no answer in time it opens in Маркетинг Форум.
 export async function skinReady(): Promise<void> {
   if (!stored()) {
     await api<{ skin: string }>('/api/version', { timeoutMs: 2000 }).then(({ skin }) => setSkin(skin)).catch(() => {})

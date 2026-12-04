@@ -31,7 +31,7 @@ class Spec:
 
 
 # The event's look: each skin has a dark theme for guests and the hall and a light one for staff and admins
-SKINS = ("console", "steampunk", "space", "ornament", "forum")
+SKINS = ("forum", "console", "steampunk", "space", "ornament")
 
 
 def _text(default: str) -> Spec:
