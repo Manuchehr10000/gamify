@@ -104,7 +104,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-KIT_VERSION = "0.18.5"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
+KIT_VERSION = "0.18.6"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
 CONFIG = "ship.json"
 CONTRACTS = "contracts"
 SYNC_FILE = "notion-sync.json"  # in .ship/ (git-ignored): hash of the repo text last copied to the tracker
@@ -4160,8 +4160,9 @@ def settle_settings(root: Path) -> list[str]:
         out.append(f"settings: {problem} in {CLOUD_SETTINGS}, so setup added no Notion rules.")
         return out
     if json.dumps(data, sort_keys=True) != after_plugin:
-        out.append(f"settings: allowed every Notion tool in {CLOUD_SETTINGS}, on your machine and in the cloud, so "
-                   "Claude Code stops asking for each tracker read and update.")
+        out.append(f"settings: allowed every Notion tool in {CLOUD_SETTINGS}, so Claude Code stops asking for each "
+                   "tracker read and update. A cloud session reads this file only when it holds this one repo: with "
+                   "several repos attached it asks for every Notion call, so start cloud sessions with one repo.")
     if json.dumps(data, sort_keys=True) != before or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
