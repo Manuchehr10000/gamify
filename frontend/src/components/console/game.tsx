@@ -238,6 +238,12 @@ export function HomeScreenGuide({ onClose }: { onClose: () => void }) {
 
 // What a guest sees after scanning a QR, confirming a link task or sending a photo or text;
 // with no award it is the QR that was not found
+// The task's «Сообщение после выполнения»: the server sends it only once the task counts
+export function DoneMessage({ text }: { text?: string }) {
+  if (!text) return null
+  return <Callout tone="info" icon="sparkle"><span className="whitespace-pre-line [overflow-wrap:anywhere]">{text}</span></Callout>
+}
+
 export function ResultCard({ award }: { award: Award | null }) {
   const { t } = useTranslation()
   const result = award?.result ?? 'notFound'

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session as DbSession
 from app import changes, settings
 from app.guests import random_code
 from app.models import Badge, Level, Partner, Prize, Question, Redemption, Stage, Task
+from app.places import QUESTION_METHODS
 from app.stages import EVENT_TZ
 
 STAGES_SHEET = "Этапы"
@@ -60,6 +61,7 @@ TASK_COLUMNS = {
     "speed_bonus": "Бонус за скорость",
     "grace_seconds": "Без потерь, сек",
     "bonus_seconds": "Время бонуса, сек",
+    "done_message": "Сообщение после выполнения",
 }
 QUESTION_COLUMNS = {
     "task": "ID задания",
@@ -70,6 +72,7 @@ QUESTION_COLUMNS = {
     "option3": "Вариант 3",
     "option4": "Вариант 4",
     "correct": "Правильный (1–4)",
+    "explanation": "Пояснение",
 }
 PRIZE_COLUMNS = {
     "code": "ID",
@@ -128,6 +131,7 @@ METHODS = {
     "text": ["Текст", "Text"],
     "photo_text": ["Фото+текст", "Фото + текст", "Photo+text"],
     "quiz": ["Квиз", "Quiz"],
+    "poll": ["Опрос", "Poll"],
 }
 # The «Маркет» cell on a stage: «да» marks where the market opens; export writes the first word
 YES = ("да", "yes", "1", "+", "x", "true")
@@ -160,10 +164,11 @@ LIMITS = {
     ("tasks", "code"): (1, 32), ("tasks", "text"): (1, 1000), ("tasks", "points"): (0, 10000),
     ("tasks", "coins"): (0, 10000), ("tasks", "link"): (0, 500), ("tasks", "timer_seconds"): (5, 3600),
     ("tasks", "limit"): (1, 100000), ("tasks", "speed_bonus"): (0, 10000), ("tasks", "grace_seconds"): (0, 3600),
-    ("tasks", "bonus_seconds"): (0, 3600),
+    ("tasks", "bonus_seconds"): (0, 3600), ("tasks", "done_message"): (0, 500),
     ("prizes", "code"): (1, 32), ("prizes", "name"): (1, 200), ("prizes", "price"): (1, 100000),
     ("prizes", "quantity"): (0, 100000),
     ("questions", "number"): (1, 100), ("questions", "text"): (1, 1000), ("questions", "option"): (1, 300),
+    ("questions", "explanation"): (0, 500),
     ("levels", "name"): (1, 100), ("levels", "min_points"): (0, 100000),
     ("partners", "name"): (1, 100),
     # badge:{ID} fits score_events.reason's 32 characters
@@ -331,12 +336,16 @@ class QuestionRow:
     number: int
     text: str
     options: list[str]
-    correct: int
+    # None on a poll's question
+    correct: int | None
+    # None when the file has no «Пояснение» column: the loaded one stays
+    explanation: str | None
 
 
-def _questions(cols: dict[str, int], rows: list[tuple[int, list]],
+def _questions(cols: dict[str, int], rows: list[tuple[int, list]], methods: dict[str, str | None],
                fail: Callable[[str, int, "str | RowError"], None]) -> dict[str, list[QuestionRow]]:
-    """The «Вопросы» sheet grouped by task ID; a bad row fails on its own and the others load."""
+    """The «Вопросы» sheet grouped by task ID; a bad row fails on its own and the others load. A poll's question has
+    no «Правильный»; any other's needs it."""
     by_task: dict[str, list[QuestionRow]] = {}
     for n, row in rows:
         try:
@@ -354,13 +363,21 @@ def _questions(cols: dict[str, int], rows: list[tuple[int, list]],
             # 2–4 options, filled from «Вариант 1» on, so «Правильный» points at the column the admin sees
             if len(options) < 2 or cells[:len(options)] != options:
                 raise RowError("bad_options")
-            correct = _int(_cell(row, cols, "correct"), "bad_correct", ("questions", "number"))
-            if not 1 <= correct <= len(options):
-                raise RowError("bad_correct")
+            correct_cell = _cell(row, cols, "correct")
+            if methods.get(code) == "poll":
+                if _text(correct_cell):
+                    raise RowError("poll_correct")
+                correct = None
+            else:
+                correct = _int(correct_cell, "bad_correct", ("questions", "number"))
+                if not 1 <= correct <= len(options):
+                    raise RowError("bad_correct")
+            explanation = (_long(_text(_cell(row, cols, "explanation")), ("questions", "explanation"),
+                                 QUESTION_COLUMNS["explanation"]) if "explanation" in cols else None)
         except RowError as e:
             fail(QUESTIONS_SHEET, n, e)
             continue
-        by_task.setdefault(code, []).append(QuestionRow(n, number, text, options, correct))
+        by_task.setdefault(code, []).append(QuestionRow(n, number, text, options, correct, explanation))
     return by_task
 
 
@@ -370,21 +387,30 @@ def _loaded(db: DbSession, task: Task) -> list[Question]:
                            .with_for_update().execution_options(populate_existing=True)))
 
 
+def _explanations(old: list[Question], rows: list[QuestionRow]) -> list[str]:
+    """Each row's «Пояснение»: the file's, or (a file without the column) the loaded question's of that number."""
+    kept = {q.number: q.explanation for q in old}
+    return [q.explanation if q.explanation is not None else kept.get(q.number, "") for q in rows]
+
+
 def _questions_differ(old: list[Question], rows: list[QuestionRow]) -> bool:
-    as_rows = [(q.number, q.text, [o for o in (q.option1, q.option2, q.option3, q.option4) if o], q.correct)
-               for q in old]
-    return as_rows != [(q.number, q.text, q.options, q.correct) for q in sorted(rows, key=lambda q: q.number)]
+    as_rows = [(q.number, q.text, [o for o in (q.option1, q.option2, q.option3, q.option4) if o], q.correct,
+                q.explanation) for q in old]
+    rows = sorted(rows, key=lambda q: q.number)
+    return as_rows != [(q.number, q.text, q.options, q.correct, e) for q, e in zip(rows, _explanations(old, rows))]
 
 
 def _save_questions(db: DbSession, task: Task, old: list[Question], rows: list[QuestionRow]) -> None:
-    """Replace a quiz's questions with the file's."""
+    """Replace a quiz's or a poll's questions with the file's."""
+    rows = sorted(rows, key=lambda q: q.number)
+    explanations = _explanations(old, rows)
     for q in old:
         db.delete(q)
     db.flush()
-    for q in sorted(rows, key=lambda q: q.number):
+    for q, explanation in zip(rows, explanations):
         opts = q.options + [None] * (4 - len(q.options))
         db.add(Question(task_id=task.id, number=q.number, text=q.text, option1=opts[0], option2=opts[1],
-                        option3=opts[2], option4=opts[3], correct=q.correct))
+                        option3=opts[2], option4=opts[3], correct=q.correct, explanation=explanation))
 
 
 # (kind, item, field, old, new) for the change log, or None while previewing
@@ -541,17 +567,18 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
             notes.item(STAGES_SHEET, str(number), name, "changed")
     db.flush()
 
-    questions = _questions(question_cols, question_rows, fail)
-    tasks = {t.code: t for t in db.scalars(_locked(Task))}
-    seen: set[str] = set()
     methods = {_text(_cell(r, task_cols, "code")): _lookup(METHODS, _text(_cell(r, task_cols, "method")))
                for _, r in task_rows}
+    questions = _questions(question_cols, question_rows, methods, fail)
+    tasks = {t.code: t for t in db.scalars(_locked(Task))}
+    seen: set[str] = set()
     # Rows that passed their own checks; «Требует» is checked once all rows are read, since its QR row may sit lower
     parsed: list[tuple[int, str, dict, str, str]] = []
     # Each partner's package as the first row naming it gives it; a row giving another one fails
     packages: dict[str, str] = {}
     ids: set[str] = set()
-    # Quiz rows loaded in this upload: their «Требует», whether they already count as added or changed, and the row
+    # Quiz and poll rows loaded in this upload: their «Требует», whether they already count as added or changed, and
+    # the row
     quizzes: dict[str, tuple[str, bool, int]] = {}
     for position, (n, row) in enumerate(task_rows):
         try:
@@ -601,6 +628,10 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
                 raise RowError("no_link")
             if link and not re.match(r"https?://\S+$", link):
                 raise RowError("bad_link")
+            # A poll has no countdown and no blitz: any answer counts, however long it takes
+            if method == "poll" and (_text(_cell(row, task_cols, "timer"))
+                                     or _text(_cell(row, task_cols, "blitz")).lower() in YES):
+                raise RowError("poll_timer")
             timer_cell = _cell(row, task_cols, "timer") if method == "quiz" else None
             timer = _int(timer_cell, "bad_timer", ("tasks", "timer_seconds")) if _text(timer_cell) else None
             requires = _text(_cell(row, task_cols, "requires")) if method == "quiz" else ""
@@ -625,12 +656,14 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
             limit_cell = _cell(row, task_cols, "limit")
             limit = _int(limit_cell, "bad_limit", ("tasks", "limit")) if _text(limit_cell) else None
             # A quiz added in the form before its questions is written back with none: as loaded, not a bad row
-            empty_quiz = code in tasks and tasks[code].method == "quiz" and not _loaded(db, tasks[code])
-            if method == "quiz" and not questions.get(code) and not empty_quiz:
+            empty_quiz = code in tasks and tasks[code].method in QUESTION_METHODS and not _loaded(db, tasks[code])
+            if method in QUESTION_METHODS and not questions.get(code) and not empty_quiz:
                 raise RowError("no_questions")
             # A blank package cell gives none; two different ones for one partner can't both hold
             if package and packages.setdefault(partner_name, package) != package:
                 raise RowError("package_conflict")
+            done_message = (_long(_text(_cell(row, task_cols, "done_message")), ("tasks", "done_message"),
+                                  TASK_COLUMNS["done_message"]) if "done_message" in task_cols else None)
         except RowError as e:
             fail(TASKS_SHEET, n, e)
             continue
@@ -639,8 +672,10 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
                                  "coins_from_rule": from_rule, "window_start": window_start, "window_end": window_end,
                                  "method": method, "link": link, "timer_seconds": timer, "position": position,
                                  "active": True, **speed,
-                                 # A file without the column (an older one) leaves the limit as it is
-                                 **({"limit": limit} if "limit" in task_cols else {})}, requires, partner_name))
+                                 # A file without the column (an older one) leaves the limit and the message as they are
+                                 **({"limit": limit} if "limit" in task_cols else {}),
+                                 **({"done_message": done_message} if done_message is not None else {})},
+                       requires, partner_name))
     partners = {p.name: p for p in db.scalars(_locked(Partner))}
     # A quiz gated on a QR row that is missing or failed would open to everyone, or never: it fails instead
     loaded_qr = {code for _, code, values, _, _ in parsed if values["method"] == "qr"}
@@ -678,7 +713,7 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
             if counted:
                 result.changed += 1
                 notes.item(TASKS_SHEET, code, values["text"], "changed")
-        if method == "quiz":
+        if method in QUESTION_METHODS:
             quizzes[code] = (requires, counted, n)
         if method == "qr" and not task.qr_code:
             task.qr_code = _new_qr(db)
@@ -714,8 +749,8 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
 def _link_quizzes(db: DbSession, tasks: dict[str, Task], quizzes: dict[str, tuple[str, bool, int]],
                   questions: dict[str, list[QuestionRow]], methods: dict[str, str | None], notes: _Notes,
                   fail: Callable[[str, int, "str | RowError"], None]) -> None:
-    """After all task rows: point each quiz at its «Требует» QR task, save its questions,
-    and fail the questions of an ID that isn't a quiz in the file (a quiz row that failed has its own reason).
+    """After all task rows: point each quiz at its «Требует» QR task, save its (or a poll's) questions,
+    and fail the questions of an ID that isn't a quiz or a poll in the file (a row that failed has its own reason).
     A quiz whose blitz is open keeps its questions: changing them fails the quiz's row."""
     # The quiz router builds on this module, so it is imported here, not at the top
     from app.routers.quiz import running
@@ -736,7 +771,7 @@ def _link_quizzes(db: DbSession, tasks: dict[str, Task], quizzes: dict[str, tupl
             notes.result.changed += 1
             notes.item(TASKS_SHEET, code, task.text, "changed")
     for code, rows in questions.items():
-        if methods.get(code) != "quiz":
+        if methods.get(code) not in QUESTION_METHODS:
             for q in rows:
                 fail(QUESTIONS_SHEET, q.row, "not_a_quiz")
 
@@ -943,7 +978,7 @@ def export_xlsx(db: DbSession) -> bytes:
                    METHODS[t.method][0] if t.method else None, t.link or None, t.timer_seconds,
                    codes.get(t.requires_task_id), t.limit,
                    *([YES[0] if t.blitz else None, t.speed_bonus, t.grace_seconds, t.bonus_seconds]
-                     if t.method == "quiz" else [None] * 4)])
+                     if t.method == "quiz" else [None] * 4), t.done_message or None])
     for col in "IJ":
         for cell in wt[col][1:]:
             cell.number_format = EXCEL_DATE
@@ -955,10 +990,11 @@ def export_xlsx(db: DbSession) -> bytes:
 
     wq = wb.create_sheet(QUESTIONS_SHEET)
     wq.append(list(QUESTION_COLUMNS.values()))
-    order = {t.id: i for i, t in enumerate(active) if t.method == "quiz"}
+    order = {t.id: i for i, t in enumerate(active) if t.method in QUESTION_METHODS}
     loaded = db.scalars(select(Question).where(Question.task_id.in_(list(order))))
     for q in sorted(loaded, key=lambda q: (order[q.task_id], q.number)):
-        wq.append([codes[q.task_id], q.number, q.text, q.option1, q.option2, q.option3, q.option4, q.correct])
+        wq.append([codes[q.task_id], q.number, q.text, q.option1, q.option2, q.option3, q.option4, q.correct,
+                   q.explanation or None])
 
     wl = wb.create_sheet(LEVELS_SHEET)
     wl.append(list(LEVEL_COLUMNS.values()))

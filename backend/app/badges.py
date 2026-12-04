@@ -63,14 +63,14 @@ def compute(db: DbSession, guest_ids: list[int]) -> dict[int, set[str]]:
                          .where(Submission.guest_id.in_(guest_ids), Submission.status == "bonus")).all()
     # Quizzes in the order they finished: a perfect one adds to the run, any other (a wrong or unanswered question,
     # the timer ending it) resets it. One whose timer ran out counts at its deadline even before anything settles it:
-    # it always has an unanswered question, so it is a mistake
+    # it always has an unanswered question, so it is a mistake. A poll has no right answer: it neither adds nor resets
     perfect: dict[int, list[bool]] = defaultdict(list)
     deadline = QuizAttempt.started_at + func.make_interval(0, 0, 0, 0, 0, 0, Task.timer_seconds)
     ended = func.coalesce(QuizAttempt.finished_at, deadline)
     for gid, correct, total, finished in db.execute(
             select(QuizAttempt.guest_id, QuizAttempt.correct, QuizAttempt.total, QuizAttempt.finished_at)
             .join(Task, Task.id == QuizAttempt.task_id)
-            .where(QuizAttempt.guest_id.in_(guest_ids),
+            .where(QuizAttempt.guest_id.in_(guest_ids), Task.method == "quiz",
                    QuizAttempt.finished_at.is_not(None) | ((Task.timer_seconds > 0) & (deadline <= stages.now())))
             .order_by(ended, QuizAttempt.id)):
         perfect[gid].append(finished is not None and bool(total) and correct == total)

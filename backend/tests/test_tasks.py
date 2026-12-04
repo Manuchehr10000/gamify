@@ -143,7 +143,8 @@ def test_download_gives_back_what_is_loaded(client, admin):
     assert empty.sheetnames == ["Этапы", "Задания", "Призы", "Вопросы", "Уровни", "Бейджи"]
     assert [c.value for c in empty["Задания"][1]] == TASK_HEAD + ["Выполнение", "Ссылка", "Таймер, сек", "Требует",
                                                          "Лимит", "Блиц", "Бонус за скорость",
-                                                         "Без потерь, сек", "Время бонуса, сек"]
+                                                         "Без потерь, сек", "Время бонуса, сек",
+                                                         "Сообщение после выполнения"]
     assert empty["Задания"].max_row == 1
 
     rows = catalog(3) + [task("P", 2, "Партнёр", points=15, partner="Coca-Cola", package="Хедлайнер",

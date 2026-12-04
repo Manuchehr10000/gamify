@@ -15,7 +15,7 @@ export type Task = {
   // The card's label: «Доступно» · «На проверке» (sent, not yet decided; already paid) · «Выполнено» ·
   // «Временно недоступно» (all its places are taken)
   state: 'available' | 'review' | 'done' | 'full'
-  method: 'qr' | 'link' | 'market' | 'photo' | 'text' | 'photo_text' | 'quiz' | ''
+  method: 'qr' | 'link' | 'market' | 'photo' | 'text' | 'photo_text' | 'quiz' | 'poll' | ''
   link: string
   // A quiz's countdown in seconds; null without one
   timer_seconds: number | null
@@ -27,6 +27,8 @@ export type Task = {
   // The guest's photo for «Удалить фото», and whether it still waits for a moderator; a saved copy may have neither
   photo_id?: number | null
   photo_undecided?: boolean
+  // «Сообщение после выполнения», sent on the task page once the task counts; a saved copy may have none
+  message?: string
 }
 export type Feed = {
   points: number

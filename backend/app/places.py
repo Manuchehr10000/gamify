@@ -2,7 +2,7 @@
 - a photo or text task: an open claim (piece 14) still in time, or a submission not rejected with a penalty nor
   withdrawn by the guest («Отклонить — переснять» keeps the place, so that guest may send again even when the task
   is full);
-- a quiz: an attempt, taken at «Начать» so nobody is cut off mid-timer;
+- a quiz or a poll: an attempt, taken at «Начать» so nobody is cut off mid-timer;
 - a QR, link or market task: having done it.
 A place is checked and taken in one locked step (take), so two guests can't both take the last one."""
 from collections.abc import Iterable
@@ -12,6 +12,9 @@ from sqlalchemy.orm import Session as DbSession, aliased
 
 from app import ledger, stages
 from app.models import Claim, QuizAttempt, ScoreEvent, Submission, Task
+
+# The ways of doing a task that take the «Вопросы» sheet: a quiz, and a poll (any answer counts, no right one)
+QUESTION_METHODS = ("quiz", "poll")
 
 SUBMIT_METHODS = {"photo", "text", "photo_text"}
 # A submission rejected with a penalty, or withdrawn by the guest: its award stands (the task stays closed) but it
@@ -24,8 +27,9 @@ def holders(db: DbSession, tasks: Iterable[Task]) -> dict[int, set[int]]:
     limited = [t for t in tasks if t.limit is not None]
     out: dict[int, set[int]] = {t.id: set() for t in limited}
     submit = [t.id for t in limited if t.method in SUBMIT_METHODS]
-    quiz = [t.id for t in limited if t.method == "quiz"]
-    awards = {f"task:{t.id}": t.id for t in limited if t.method not in SUBMIT_METHODS and t.method != "quiz"}
+    quiz = [t.id for t in limited if t.method in QUESTION_METHODS]
+    awards = {f"task:{t.id}": t.id for t in limited
+              if t.method not in SUBMIT_METHODS and t.method not in QUESTION_METHODS}
     pairs: list[tuple[int, int]] = []
     if submit:
         pairs += db.execute(select(Claim.task_id, Claim.guest_id).where(

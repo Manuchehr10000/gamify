@@ -2,17 +2,29 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
-import { Button, Callout, Icon, Loading, MessageCard, PageHeader, Screen } from '../components/console/ui'
+import { Button, Callout, Card, Icon, Loading, MessageCard, PageHeader, Screen } from '../components/console/ui'
 import { CountdownTimer, QuizQuestion } from '../components/console/rewards'
+import { DoneMessage } from '../components/console/game'
 
 type QuizState = {
+  // A poll: any answer counts, and the result thanks the guest instead of counting right answers
+  poll: boolean
   text: string
   total: number
   answered: number
   question: { number: number; text: string; options: { n: number; text: string }[] } | null
   seconds_left: number | null
-  // speed: a blitz's bonus in points; null for a quiz that isn't a blitz
-  result: { correct: number; total: number; points: number; coins: number; speed: number | null } | null
+  // speed: a blitz's bonus in points; null for a quiz that isn't a blitz. explanations: each question's «Пояснение»,
+  // only those that have one; message: the task's «Сообщение после выполнения», '' for none
+  result: {
+    correct: number
+    total: number
+    points: number
+    coins: number
+    speed: number | null
+    explanations: { number: number; question: string; text: string }[]
+    message: string
+  } | null
 }
 
 type State =
@@ -87,7 +99,7 @@ export function Quiz() {
 
   return (
     <Screen>
-      <PageHeader title={t('types.quiz')} back={{ to: '/app', label: t('feed.toFeed') }} />
+      <PageHeader title={t(state.kind === 'ready' && state.quiz.poll ? 'quiz.poll' : 'types.quiz')} back={{ to: '/app', label: t('feed.toFeed') }} />
       {state.kind === 'loading' && <Loading />}
       {state.kind === 'error' && (
         <MessageCard
@@ -120,27 +132,39 @@ export function Quiz() {
 }
 
 // «3 из 5 · +30 баллов, +30 монет» (and «· +55 за скорость» on a blitz) over the quiz text, under «Время вышло» when
-// the clock ran out; which answers were right is never shown
+// the clock ran out; which answers were right is never shown. A poll says «Спасибо за ответ» over what it paid.
+// Below: each question's «Пояснение», then the task's message
 function Result({ quiz, timeUp }: { quiz: QuizState; timeUp: boolean }) {
   const { t } = useTranslation()
   const r = quiz.result!
+  const amounts = { points: t('award.points', { count: r.points }), coins: t('award.coins', { count: r.coins }) }
   return (
-    <div className="gc-result-card gc-result-card--win" role="status">
-      <span className="gc-result-card__icon gc-crt"><Icon name={timeUp ? 'clock' : 'trophy'} size={48} /></span>
-      {timeUp && <p className="gc-result-card__title gc-display-m">{t('quiz.timeUp')}</p>}
-      <p className="gc-result-card__score gc-score-m gc-num gc-crt gc-glow">
-        {t('quiz.result', {
-          correct: r.correct,
-          total: r.total,
-          points: t('award.points', { count: r.points }),
-          coins: t('award.coins', { count: r.coins }),
-        })}
-        {r.speed !== null && t('quiz.speed', { n: r.speed })}
-      </p>
-      <p className="gc-result-card__text gc-body">{quiz.text}</p>
-      <div className="gc-result-card__action">
-        <Button to="/app">{t('feed.toFeed')}</Button>
+    <>
+      <div className="gc-result-card gc-result-card--win" role="status">
+        <span className="gc-result-card__icon gc-crt"><Icon name={timeUp ? 'clock' : quiz.poll ? 'check' : 'trophy'} size={48} /></span>
+        {timeUp && <p className="gc-result-card__title gc-display-m">{t('quiz.timeUp')}</p>}
+        {quiz.poll && <p className="gc-result-card__title gc-display-m">{t('quiz.pollResult')}</p>}
+        <p className="gc-result-card__score gc-score-m gc-num gc-crt gc-glow">
+          {quiz.poll ? t('quiz.pollAward', amounts) : t('quiz.result', { correct: r.correct, total: r.total, ...amounts })}
+          {r.speed !== null && t('quiz.speed', { n: r.speed })}
+        </p>
+        <p className="gc-result-card__text gc-body">{quiz.text}</p>
+        <div className="gc-result-card__action">
+          <Button to="/app">{t('feed.toFeed')}</Button>
+        </div>
       </div>
-    </div>
+      {r.explanations.length > 0 && (
+        <Card>
+          <p className="gc-label m-0">{t('quiz.explanations')}</p>
+          {r.explanations.map((e) => (
+            <div key={e.number} className="flex flex-col gap-1">
+              <p className="gc-body m-0 [overflow-wrap:anywhere]">{e.question}</p>
+              <p className="gc-caption m-0 whitespace-pre-line [overflow-wrap:anywhere]">{e.text}</p>
+            </div>
+          ))}
+        </Card>
+      )}
+      <DoneMessage text={r.message} />
+    </>
   )
 }

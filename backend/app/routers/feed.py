@@ -47,7 +47,7 @@ class TaskOut(BaseModel):
     # The card's label: available «Доступно» · review «На проверке» (sent, the moderator hasn't decided; paid
     # already) · done «Выполнено» · full «Временно недоступно» (all its places are taken)
     state: str
-    # qr, link, market, photo, text, photo_text, quiz or "" (not doable yet)
+    # qr, link, market, photo, text, photo_text, quiz, poll or "" (not doable yet)
     method: str
     link: str
     # A quiz's countdown in seconds; None without one
@@ -61,6 +61,9 @@ class TaskOut(BaseModel):
     photo_id: int | None = None
     # That submission waits for a moderator: deleting its photo withdraws it (the confirmation says so)
     photo_undecided: bool = False
+    # The task's «Сообщение после выполнения», on the task page only, once the task counts (a photo or text once a
+    # moderator accepted it); "" otherwise
+    message: str = ""
 
 
 class FeedPush(BaseModel):
@@ -190,7 +193,11 @@ def _out(t: Task, v: View) -> TaskOut:
 
 
 def task_out(db: DbSession, guest: Guest, t: Task) -> TaskOut:
-    return _out(t, view(db, guest, [t]))
+    v = view(db, guest, [t])
+    out = _out(t, v)
+    if v.done_task(t) and not v.undecided(t) and v.reviews.get(t.id, "") not in REVIEWS:
+        out.message = t.done_message
+    return out
 
 
 def _order(t: Task, by_id: dict[int, Partner]) -> tuple:

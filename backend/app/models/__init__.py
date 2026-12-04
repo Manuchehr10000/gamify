@@ -150,9 +150,11 @@ class Task(Base):
     partner_id: Mapped[int | None] = mapped_column(ForeignKey("partners.id"))
     # How a guest does it: "qr" (scan the code at the venue), "link" (open a link, then confirm),
     # "market" (the guest's first purchase in the market), "photo", "text", "photo_text" (send a submission),
-    # "quiz" (answer the questions on the quiz screen), "" (not yet)
+    # "quiz" (answer the questions on the quiz screen), "poll" (the same screen, any answer counts), "" (not yet)
     method: Mapped[str] = mapped_column(String(16), default="")
     link: Mapped[str] = mapped_column(Text, default="")
+    # «Сообщение после выполнения»: shown to the guest once the task counts; blank shows nothing
+    done_message: Mapped[str] = mapped_column(Text, default="", server_default="")
     # The random code printed in the task's QR; kept across re-uploads so printed codes keep working
     qr_code: Mapped[str | None] = mapped_column(String(16), unique=True)
     window_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -293,8 +295,10 @@ class Question(Base):
     option2: Mapped[str] = mapped_column(Text)
     option3: Mapped[str | None] = mapped_column(Text)
     option4: Mapped[str | None] = mapped_column(Text)
-    # 1–4: which option is right; never sent to the guest
-    correct: Mapped[int]
+    # 1–4: which option is right; never sent to the guest. None on a poll's question: any answer counts
+    correct: Mapped[int | None]
+    # «Пояснение»: shown on the result screen once the quiz or poll is over; blank shows nothing
+    explanation: Mapped[str] = mapped_column(Text, default="", server_default="")
     # Raised by every save; a form sends the version it read, and a stale one is refused
     version: Mapped[int] = mapped_column(default=1, server_default="1")
     __mapper_args__ = {"version_id_col": version}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
-import { DeletePhoto, ResultCard, Reward, ReviewNote, TaskTypeTag } from '../components/console/game'
+import { DeletePhoto, DoneMessage, ResultCard, Reward, ReviewNote, TaskTypeTag } from '../components/console/game'
 import { Button, Callout, Card, Checkbox, Icon, Loading, MessageCard, PageHeader, Screen, Spinner } from '../components/console/ui'
 import { cache, type Award, type Task } from '../feed'
 import { forgetUpload, isWaiting, prepare, send, useUpload, type Upload } from '../uploads'
@@ -21,8 +21,8 @@ function Action({ task, onAward }: { task: Task; onAward: (a: Award) => void }) 
   if (task.done && task.review === 'penalty') return <ReviewNote task={task} />
   // The guest deleted the photo before a decision: in place of the state label, as a penalty's note
   if (task.done && task.review === 'withdrawn') return <Callout tone="locked" icon="x">{t('review.withdrawn')}</Callout>
-  // A finished quiz opens its result
-  if (task.done && task.method === 'quiz') {
+  // A finished quiz or poll opens its result
+  if (task.done && (task.method === 'quiz' || task.method === 'poll')) {
     return <Button to={`/app/quiz/${task.id}`} variant="outline" icon="check">{t('quiz.seeResult')}</Button>
   }
   if (task.done) {
@@ -45,7 +45,7 @@ function Action({ task, onAward }: { task: Task; onAward: (a: Award) => void }) 
       </>
     )
   }
-  if (task.method === 'quiz') {
+  if (task.method === 'quiz' || task.method === 'poll') {
     if (task.locked) return <Callout tone="locked">{t('quiz.checkInFirst')}</Callout>
     return <Button to={`/app/quiz/${task.id}`}>{t('quiz.start')}</Button>
   }
@@ -255,7 +255,14 @@ export function TaskDetail() {
   // An admin's change to the task (points, switched off) shows within 10 seconds
   useConfigVersion(load)
 
-  if (shown) return <Screen><ResultCard award={shown} /></Screen>
+  if (shown) {
+    return (
+      <Screen>
+        <ResultCard award={shown} />
+        <DoneMessage text={shown.task.message} />
+      </Screen>
+    )
+  }
   if (state.kind === 'loading') return <Screen><Loading /></Screen>
   if (state.kind === 'missing') {
     return (
@@ -274,6 +281,8 @@ export function TaskDetail() {
         <p className="gc-body-l m-0 whitespace-pre-line [overflow-wrap:anywhere]">{task.text}</p>
         <Reward task={task} size="m" />
         <Action task={task} onAward={setAward} />
+        {/* A quiz or a poll shows it on its result screen */}
+        {task.method !== 'quiz' && task.method !== 'poll' && <DoneMessage text={task.message} />}
         {task.photo_id != null && (
           <DeletePhoto key={task.photo_id} photoId={task.photo_id} undecided={!!task.photo_undecided} onDeleted={load} />
         )}

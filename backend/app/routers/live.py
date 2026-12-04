@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session as DbSession
 from app import config, ledger, photos, places, push, rating, settings, stages
 from app.auth import require_role
 from app.db import get_db
-from app.models import (Guest, LogoShow, Partner, Prize, Redemption, ScoreEvent, Session, Stage, Submission,
-                        Task)
+from app.models import (Guest, LogoShow, Partner, Prize, Question, QuizAttempt, Redemption, ScoreEvent, Session,
+                        Stage, Submission, Task)
 from app.routers.admin_tasks import XLSX
 from app.stages import EVENT_TZ
 from app.task_file import PACKAGES
@@ -222,6 +222,7 @@ def partner_report(partner_id: int, db: DbSession = Depends(get_db)) -> Response
     # Unique guests across all the partner's tasks, as /admin/live
     _append(ws, ["Итого", "", len(finished), len({g for g, _, _ in finished}), len(rejected)])
     ws.append([])
+    _poll_results(db, ws, [t for t, _ in listed if t.method == "poll"])
 
     sold = dict(db.execute(select(Redemption.prize_id, func.count()).join(Prize, Prize.id == Redemption.prize_id)
                            .where(Prize.partner_id == p.id).group_by(Redemption.prize_id)).all())
@@ -276,6 +277,23 @@ def partner_report(partner_id: int, db: DbSession = Depends(get_db)) -> Response
     # The name is set by the page; a Cyrillic header would not pass
     return Response(out.getvalue(), media_type=XLSX,
                     headers={"Content-Disposition": f'attachment; filename="partner-{p.id}.xlsx"'})
+
+
+def _poll_results(db: DbSession, ws, polls: list[Task]) -> None:
+    """Each poll's votes: how many guests chose each option of each question. Counts only, no names."""
+    if not polls:
+        return
+    _append(ws, ["Опрос", "Вопрос", "Вариант", "Голосов"])
+    for t in polls:
+        votes: dict[tuple[str, int], int] = defaultdict(int)
+        for answers in db.scalars(select(QuizAttempt.answers).where(QuizAttempt.task_id == t.id)):
+            for number, option in answers.items():
+                votes[number, option] += 1
+        for q in db.scalars(select(Question).where(Question.task_id == t.id).order_by(Question.number)):
+            for n, option in enumerate((q.option1, q.option2, q.option3, q.option4), start=1):
+                if option:
+                    _append(ws, [t.text, q.text, option, votes[str(q.number), n]])
+    ws.append([])
 
 
 class PhotoDeletion(BaseModel):

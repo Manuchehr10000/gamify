@@ -3,6 +3,8 @@
 /start opens the quiz or returns where the guest is in it (a reload continues, a finished quiz shows its result);
 the quiz pays once, in proportion to the right answers, when it ends. A blitz adds a speed bonus in points for each
 right answer, timed by the server from when it first sent the question to when it got the answer.
+
+A poll runs on the same screen and endpoints: no right answer, no timer, no blitz; any answer pays the task in full.
 """
 import random
 from datetime import datetime, timedelta
@@ -19,6 +21,7 @@ from app.auth import current_guest
 from app.db import get_db
 from app.models import Guest, Question, QuizAttempt, Task
 from app.routers.feed import _done, _open, available, task_reason
+from app.places import QUESTION_METHODS
 
 router = APIRouter(prefix="/api/quiz")
 
@@ -35,6 +38,12 @@ class QuestionOut(BaseModel):
     options: list[Option]
 
 
+class Explanation(BaseModel):
+    number: int
+    question: str
+    text: str
+
+
 class Result(BaseModel):
     correct: int
     total: int
@@ -42,9 +51,15 @@ class Result(BaseModel):
     coins: int
     # «+N за скорость»: a blitz's speed bonus in points; None for a quiz that isn't a blitz
     speed: int | None
+    # Each question's «Пояснение», in order; questions without one are left out
+    explanations: list[Explanation] = []
+    # The task's «Сообщение после выполнения»; "" for none
+    message: str = ""
 
 
 class QuizState(BaseModel):
+    # A poll: the result says «Спасибо за ответ», not «верно X из Y»
+    poll: bool = False
     text: str
     total: int
     answered: int
@@ -57,7 +72,7 @@ class QuizState(BaseModel):
 
 def _quiz(db: DbSession, task_id: int) -> Task:
     t = db.get(Task, task_id)
-    if t is None or not t.active or t.method != "quiz":
+    if t is None or not t.active or t.method not in QUESTION_METHODS:
         raise HTTPException(404, "quiz_not_found")
     return t
 
@@ -126,8 +141,12 @@ def _finish(db: DbSession, t: Task, a: QuizAttempt, questions: list[Question]) -
     """End the attempt (locked by the caller) and pay it once; unanswered questions count as wrong."""
     if a.finished_at is not None:
         return
-    a.correct = sum(1 for q in questions if a.answers.get(str(q.number)) == q.correct)
     a.total = len(questions)
+    if t.method == "poll":
+        # Any answer counts: one given pays the task in full, none pays nothing (the task still closes)
+        a.correct = a.total if a.answers else 0
+    else:
+        a.correct = sum(1 for q in questions if a.answers.get(str(q.number)) == q.correct)
     # Ended by its timer: it finished at its deadline, not when something noticed, so «Квизы подряд» keeps the order
     deadline = _deadline(t, a)
     a.finished_at = min(stages.now(), deadline) if deadline else stages.now()
@@ -188,13 +207,16 @@ def _state(db: DbSession, t: Task, a: QuizAttempt, questions: list[Question]) ->
         speed = ledger.award(db, a.guest_id, speed_reason(t.id))
         result = Result(correct=a.correct or 0, total=a.total or 0,
                         points=event.points if event else 0, coins=event.coins if event else 0,
-                        speed=speed.points if speed else (0 if t.blitz else None))
-        return QuizState(text=t.text, total=a.total or 0, answered=answered, question=None, seconds_left=None,
-                         result=result)
+                        speed=speed.points if speed else (0 if t.blitz else None),
+                        explanations=[Explanation(number=q.number, question=q.text, text=q.explanation)
+                                      for q in questions if q.explanation],
+                        message=t.done_message)
+        return QuizState(poll=t.method == "poll", text=t.text, total=a.total or 0, answered=answered, question=None,
+                         seconds_left=None, result=result)
     nxt = _next(a, questions)
     deadline = _deadline(t, a)
     left = max(0, int((deadline - stages.now()).total_seconds())) if deadline else None
-    return QuizState(text=t.text, total=len(questions), answered=answered,
+    return QuizState(poll=t.method == "poll", text=t.text, total=len(questions), answered=answered,
                      question=QuestionOut(number=nxt.number, text=nxt.text, options=_options(a, nxt)) if nxt else None,
                      seconds_left=left, result=None)
 

@@ -100,7 +100,7 @@ def test_the_bonus_is_full_in_the_grace_window_then_falls_to_zero(client, admin,
     tick(took)
     state = answer(client, guest, tid, 1, 1)
     # 008's points whatever the speed, the bonus on top
-    assert state["result"] == {"correct": 1, "total": 1, "points": 50, "coins": 50, "speed": bonus}
+    assert state["result"] == {"correct": 1, "total": 1, "points": 50, "coins": 50, "speed": bonus, "explanations": [], "message": ""}
     assert totals(client, guest) == (base[0] + 50 + bonus, base[1] + 50)
     assert [(e.points, e.coins, e.action) for e in speed_rows(tid)] == ([(bonus, 0, "speed")] if bonus else [])
 
@@ -117,7 +117,7 @@ def test_four_of_five_shows_the_end_line_and_pays_the_bonus_in_points_only(clien
         at += took
         tick(at)
         state = answer(client, guest, tid, state["question"]["number"], option)
-    assert state["result"] == {"correct": 4, "total": 5, "points": 40, "coins": 40, "speed": 50}
+    assert state["result"] == {"correct": 4, "total": 5, "points": 40, "coins": 40, "speed": 50, "explanations": [], "message": ""}
     assert totals(client, guest) == (base[0] + 40 + 50, base[1] + 40)
     # Its own row, shown apart from 008's, at the stage's multiplier; paid once however often the quiz is finished
     (row,) = speed_rows(tid)
@@ -203,7 +203,7 @@ def test_unanswered_questions_when_time_runs_out_get_no_bonus(client, admin, gue
     answer(client, guest, tid, 1, 1)
     tick(11)
     state = start(client, guest, tid)
-    assert state["result"] == {"correct": 1, "total": 3, "points": 17, "coins": 17, "speed": 20}
+    assert state["result"] == {"correct": 1, "total": 3, "points": 17, "coins": 17, "speed": 20, "explanations": [], "message": ""}
     # An answer after the timer is ignored
     assert answer(client, guest, tid, 2, 1)["result"]["speed"] == 20
 
@@ -224,8 +224,8 @@ def test_blank_numbers_download_as_the_defaults(client, admin):
     raw = client.get("/api/admin/tasks/export", headers=admin).content
     wb = load_workbook(io.BytesIO(raw))
     head = [c.value for c in wb["Задания"][1]]
-    assert head[-4:] == ["Блиц", "Бонус за скорость", "Без потерь, сек", "Время бонуса, сек"]
-    tasks = {r[0].value: [c.value for c in r][-4:] for r in wb["Задания"].iter_rows(min_row=2)}
+    assert head[-5:-1] == ["Блиц", "Бонус за скорость", "Без потерь, сек", "Время бонуса, сек"]
+    tasks = {r[0].value: [c.value for c in r][-5:-1] for r in wb["Задания"].iter_rows(min_row=2)}
     assert tasks == {"B1": ["да", 20, 3, 12], "B2": ["да", 30, 2, 10]}
     # Uploading the download changes nothing
     body = upload(client, admin, raw).json()
@@ -312,7 +312,7 @@ def test_the_form_sets_the_blitz_and_the_file_gives_it_back(client, admin, tick)
     assert {k: r.json()["values"][k] for k in ("blitz", "speed_bonus", "grace_seconds", "bonus_seconds")} == {
         "blitz": True, "speed_bonus": 25, "grace_seconds": 3, "bonus_seconds": 15}
     wb = load_workbook(io.BytesIO(client.get("/api/admin/tasks/export", headers=admin).content))
-    tasks = {r[0].value: [c.value for c in r][-4:] for r in wb["Задания"].iter_rows(min_row=2)}
+    tasks = {r[0].value: [c.value for c in r][-5:-1] for r in wb["Задания"].iter_rows(min_row=2)}
     assert tasks["Q1"] == ["да", 25, 3, 15]
     fields = {f["name"]: f for f in client.get("/api/admin/lists/tasks", headers=admin).json()["fields"]}
     assert {fields[k]["effect"] for k in ("blitz", "speed_bonus", "grace_seconds", "bonus_seconds")} == {"locked"}
