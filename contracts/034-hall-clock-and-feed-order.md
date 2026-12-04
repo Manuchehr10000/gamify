@@ -1,5 +1,5 @@
 # Contract: Hall clock and feed order
-Status: building
+Status: on-dev
 Base: f11bd2181d
 Tracker: https://app.notion.com/p/42bc62b4be6081aa934fe3eaad61b8da
 Head: 031-the-app-matches-the-console-mockups

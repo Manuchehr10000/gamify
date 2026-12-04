@@ -1,5 +1,5 @@
 # Contract: The app matches the Console mockups
-Status: building
+Status: on-dev
 Base: 4ba3614093
 Approved: 2026-11-08 by Manu
 Repo: gamify
