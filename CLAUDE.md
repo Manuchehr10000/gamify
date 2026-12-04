@@ -19,7 +19,9 @@ Ship's rules come from the mg-ship-kit plugin at session start, not from this fi
 - Backend (in `backend/`): `python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`; copy `.env.example` to `.env`; `.venv/bin/alembic upgrade head`; `.venv/bin/uvicorn app.main:app --reload --port 8000`.
 - Frontend (in `frontend/`): `npm install`; `npm run dev` (port 5173, passes `/api` to :8000); `npm run build`; `npm run lint`.
 - Tests: `cd backend && .venv/bin/pytest` (needs a local Postgres database `gamify_test`). Run them before calling a piece done.
+- Locally use `TEST_DATABASE_URL="postgresql+psycopg:///gamify_test?host=/var/run/postgresql"`, and run `service postgresql start` after a container restart.
 
 ## Rules the code can't show
 - The Worker (deploy/src/index.ts) resends a request the container dropped only for GET/HEAD and the sends in SAFE_SENDS. A new POST goes on that list when repeating it after a success answers with the first result or an "already" answer that reads as done.
+- Push a piece's 'on dev' commit only after GitHub's Ship check on the piece's commit has finished. Pushed sooner, CI measures from an older pass and fails with 'no contract is building'.
 - <Add a rule here only when Claude has broken it twice, or a new teammate would need it on day one.>
