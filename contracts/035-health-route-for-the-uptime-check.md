@@ -1,5 +1,5 @@
 # Contract: Health route for the uptime check
-Status: on-dev
+Status: done
 Base: b1a42d0b39
 Approved: 2026-12-01 by Manuchehr
 Repo: gamify

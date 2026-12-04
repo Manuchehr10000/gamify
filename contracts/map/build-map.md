@@ -1,7 +1,7 @@
 # Build map: gamify
 
-Map of: dev at f9c198773fb4, 2026-11-17
-Counts: 24 tables · 61 endpoints · 18 screens
+Map of: dev at 743755630b06, 2026-12-04
+Counts: 24 tables · 63 endpoints · 18 screens
 Counted from: FastAPI routes and Alembic or SQL migrations in backend/, React Router routes in frontend/, by the size check's own code (D15). Code it can't read isn't on this map.
 Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand, here or in Notion.
 
@@ -46,11 +46,11 @@ Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand
 - backend/app/routers/market.py: GET /api/market/, POST /api/market/{prize_id}/buy
 - backend/app/routers/moderation.py: GET /api/moderation/queue, GET /api/submissions/{submission_id}/photo, POST /api/moderator/login, POST /api/submissions/{submission_id}/decision
 - backend/app/routers/profile.py: GET /api/profile
-- backend/app/routers/public.py: GET /api/partners/{partner_id}/logo, GET /api/photos/{token}, GET /api/version
+- backend/app/routers/public.py: GET /api/health, GET /api/partners/{partner_id}/logo, GET /api/photos/{token}, GET /api/version
 - backend/app/routers/push.py: POST /api/admin/push/{push_id}/send, POST /api/push/subscribe, POST /api/push/{push_id}/received
 - backend/app/routers/quiz.py: POST /api/quiz/{task_id}/answer, POST /api/quiz/{task_id}/finish, POST /api/quiz/{task_id}/start
 - backend/app/routers/rating.py: GET /api/hall, GET /api/rating, POST /api/admin/rating/freeze, POST /api/hall/logo-shows, POST /api/hall/mode
-- backend/app/routers/staff.py: POST /api/staff/login
+- backend/app/routers/staff.py: POST /api/staff/login, POST /api/staff/logout
 - backend/app/routers/stand.py: GET /api/stand/{code}, POST /api/stand/{code}/issue
 
 ## Screens
@@ -65,7 +65,7 @@ Written by Claude, not counted: the only part of this map that can be wrong.
 - A task counts as done when the guest has a standing award for its reason (`task:{id}`, no reversal pointing at it); feed, badges, moderation, quiz and reports all key on these reason strings.
 - Photos and their 400 px thumbnails are stored as bytes in Postgres (submissions.photo / thumb), not in object storage; the phone redraws them to 1600 px and the server only strips metadata (no image library).
 - Staff accounts live hashed in the staff table, seeded once from DESK_PIN, ADMIN_PASSWORD, STAND_PIN and MODERATORS when the table is empty; after that those env values are ignored, and a PIN or password alone identifies the account.
-- Background work runs from a Cloudflare cron every minute calling POST /api/jobs/run with JOBS_SECRET; `app/jobs.py` runs each job in turn under a Postgres advisory lock and logs it in job_runs. The cron also keeps the container awake all day.
+- Background work runs from a Cloudflare cron every minute calling POST /api/jobs/run with JOBS_SECRET; `app/jobs.py` runs each job in turn under a Postgres advisory lock and logs it in job_runs. The Worker secret JOBS_ON=off cuts that to one run at 00:00 UTC so the container and Neon can sleep; uptime checks use GET /api/health, which never touches the database.
 - Each environment runs one basic container instance (max_instances 1 in deploy/wrangler.jsonc), so the backend assumes a single instance.
 - When the container drops a request, the Worker resends it once only for GET/HEAD and the sends in SAFE_SENDS (deploy/src/index.ts); every other send shows the error, so it can never run twice.
 - Event times use a fixed UTC+5 zone (`stages.EVENT_TZ`), not a setting.
