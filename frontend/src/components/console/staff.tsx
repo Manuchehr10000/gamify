@@ -46,11 +46,18 @@ export function TextInput({ label, value, onChange, type = 'text', inputMode, au
 }
 
 // One live number on a screen panel; the label comes first for screen readers, the number shows on top
-export function StatTile({ label, value }: { label: string; value: string | number }) {
+// warn: shown in the skin's warning colour with a clock and this word, e.g. «Долго»
+export function StatTile({ label, value, warn }: { label: string; value: string | number; warn?: string }) {
   return (
-    <div className="gc-stat-tile">
+    <div className={`gc-stat-tile ${warn ? 'gc-stat-tile--warning' : ''}`}>
       <span className="gc-stat-tile__label gc-body-s">{label}</span>
       <span className="gc-stat-tile__num gc-score-l gc-num">{value}</span>
+      {warn && (
+        <span className="gc-stat-tile__warn gc-caption">
+          <Icon name="clock" size={16} />
+          {warn}
+        </span>
+      )}
     </div>
   )
 }

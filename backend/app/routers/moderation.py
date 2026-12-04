@@ -53,6 +53,8 @@ class Queue(BaseModel):
     waiting: int
     # How long the oldest waiting submission has waited; None when nothing waits
     oldest_seconds: int | None
+    # N: the page colours the oldest wait as a warning once it reaches N minutes
+    warn_minutes: int
     items: list[Item]
 
 
@@ -80,6 +82,7 @@ def queue(top20: bool = False, name: str = Depends(current_moderator), db: DbSes
         moderator=name,
         waiting=waiting,
         oldest_seconds=oldest_seconds,
+        warn_minutes=settings.number(db, "moderation_warn_minutes"),
         items=[Item(id=sid, task=task, points=points, guest=rating.guest_name(first, last), text=text, photo=photo,
                     created_at=local(created)) for sid, task, points, first, last, text, photo, created in rows],
     )

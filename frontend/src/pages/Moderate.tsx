@@ -7,7 +7,8 @@ import { Amount, Button, Callout, Checkbox, Loading, MessageCard, Screen, Spinne
 import { hhmm } from '../feed'
 
 type Item = { id: number; task: string; points: number; guest: string; text: string; photo: boolean; created_at: string }
-type Queue = { moderator: string; waiting: number; oldest_seconds: number | null; items: Item[] }
+// warn_minutes: N, the oldest wait turns the warning colour at N minutes or more
+type Queue = { moderator: string; waiting: number; oldest_seconds: number | null; warn_minutes: number; items: Item[] }
 type Action = 'accept' | 'bonus' | 'retake' | 'penalty'
 type Decision = { result: 'decided' | 'already'; status: string; moderator: string; decided_at: string | null }
 
@@ -77,6 +78,7 @@ export function Moderate() {
             <StatTile
               label={t('live.oldest')}
               value={oldest < 60 ? t('moderate.oldestNow') : t('live.minutes', { count: Math.floor(oldest / 60) })}
+              warn={oldest >= queue.warn_minutes * 60 ? t('live.long') : undefined}
             />
           )}
         </div>

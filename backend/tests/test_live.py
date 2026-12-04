@@ -138,9 +138,12 @@ def test_completions_by_type_and_stage(client, admin, clock):
     clock("11:00")
     send_text(client, anna, t["alif"], "Удобно")
     page = live(client, admin)
-    assert page["by_type"] == [{"name": "selfie", "completions": 3}, {"name": "action", "completions": 2}]
-    assert [(s["number"], s["name"], s["completions"]) for s in page["by_stage"]] == [
-        (1, "Начало", 4), (2, "Первые победы", 1), (3, "Спад и разочарование", 0), (4, "Последняя гонка", 0)]
+    # Уникальных участников: Иван's two photos are one guest; a stage nobody did shows 0
+    assert page["by_type"] == [{"name": "selfie", "completions": 3, "guests": 2},
+                               {"name": "action", "completions": 2, "guests": 2}]
+    assert [(s["number"], s["name"], s["completions"], s["guests"]) for s in page["by_stage"]] == [
+        (1, "Начало", 4, 2), (2, "Первые победы", 1, 1), (3, "Спад и разочарование", 0, 0),
+        (4, "Последняя гонка", 0, 0)]
 
 
 def test_four_waiting_oldest_six_minutes(client, admin, clock):
@@ -219,7 +222,7 @@ def test_rejected_partner_photos_are_not_counted(client, admin, clock):
     decide(client, mod, second, "retake")
     decide(client, mod, third, "accept")
     assert partner(live(client, admin), "Кока-Кола") == {"partner": "Кока-Кола", "completions": 1, "guests": 1}
-    assert live(client, admin)["by_type"] == [{"name": "selfie", "completions": 1}]
+    assert live(client, admin)["by_type"] == [{"name": "selfie", "completions": 1, "guests": 1}]
     cola = next(r for r in report(client, admin) if r[2] == "Фото с бутылкой")
     assert cola[3:] == ["1", "1"]
     # A retaken photo that is sent again counts again

@@ -49,6 +49,8 @@ SETTINGS: dict[str, Spec] = {
     "rating_top": Spec(Decimal(20), Decimal(5), Decimal(100)),
     # The moderation queue's «top guests first» filter
     "moderation_top": Spec(Decimal(20), Decimal(5), Decimal(100)),
+    # «Самая старая ждёт» on /admin/live and /moderate turns the warning colour once the oldest wait reaches this
+    "moderation_warn_minutes": Spec(Decimal(10), Decimal(1), Decimal(120)),
     # Places on the hall screen and in the host's frozen list
     "hall_top": Spec(Decimal(10), Decimal(3), Decimal(30)),
     # A guest counts as active on /admin/live for this many minutes after doing something

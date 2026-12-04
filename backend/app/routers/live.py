@@ -36,12 +36,15 @@ def completions():
 class Count(BaseModel):
     name: str
     completions: int
+    # Different guests with at least one counted completion of this type, as in the partner table
+    guests: int
 
 
 class StageCount(BaseModel):
     number: int
     name: str
     completions: int
+    guests: int
 
 
 class PartnerCount(BaseModel):
@@ -60,6 +63,8 @@ class Live(BaseModel):
     waiting: int
     # How long the oldest waiting submission has waited; None when nothing waits
     oldest_seconds: int | None
+    # N: the page colours the oldest wait as a warning once it reaches N minutes
+    warn_minutes: int
     bought: int
     issued: int
     left: int
@@ -84,9 +89,11 @@ def live(db: DbSession = Depends(get_db)) -> Live:
 
     done = completions()
     on = done.c.task_id == cast(Task.id, String)
-    by_type = db.execute(select(Task.type, func.count()).join(done, on)
+    guests = func.count(func.distinct(done.c.guest_id))
+    by_type = db.execute(select(Task.type, func.count(), guests).join(done, on)
                          .group_by(Task.type).order_by(func.count().desc(), Task.type)).all()
-    stage_counts = dict(db.execute(select(Task.stage_id, func.count()).join(done, on).group_by(Task.stage_id)).all())
+    stage_counts = {s: (n, g) for s, n, g in db.execute(
+        select(Task.stage_id, func.count(), guests).join(done, on).group_by(Task.stage_id)).all()}
     partners = db.execute(
         select(Partner.name, func.count(), func.count(func.distinct(done.c.guest_id)))
         .select_from(Task).join(done, on).join(Partner, Partner.id == Task.partner_id)
@@ -101,12 +108,14 @@ def live(db: DbSession = Depends(get_db)) -> Live:
     return Live(
         logged_in=logged_in,
         active=active,
-        by_type=[Count(name=t, completions=n) for t, n in by_type],
-        by_stage=[StageCount(number=s.number, name=s.name, completions=stage_counts.get(s.id, 0))
+        by_type=[Count(name=t, completions=n, guests=g) for t, n, g in by_type],
+        by_stage=[StageCount(number=s.number, name=s.name, completions=stage_counts.get(s.id, (0, 0))[0],
+                             guests=stage_counts.get(s.id, (0, 0))[1])
                   for s in db.scalars(select(Stage).where(Stage.active).order_by(Stage.number))],
         partners=[PartnerCount(partner=p, completions=n, guests=g) for p, n, g in partners],
         waiting=waiting,
         oldest_seconds=max(0, int((stages.now() - oldest).total_seconds())) if oldest else None,
+        warn_minutes=settings.number(db, "moderation_warn_minutes"),
         bought=sum(sold.values()),
         issued=issued,
         left=left,

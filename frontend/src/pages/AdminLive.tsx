@@ -10,11 +10,13 @@ import { Button, Callout, Card, Loading } from '../components/console/ui'
 type Live = {
   logged_in: number
   active: number
-  by_type: { name: string; completions: number }[]
-  by_stage: { number: number; name: string; completions: number }[]
+  by_type: { name: string; completions: number; guests: number }[]
+  by_stage: { number: number; name: string; completions: number; guests: number }[]
   partners: { partner: string; completions: number; guests: number }[]
   waiting: number
   oldest_seconds: number | null
+  // N: the oldest wait turns the warning colour at N minutes or more
+  warn_minutes: number
   bought: number
   issued: number
   left: number
@@ -95,6 +97,7 @@ export function AdminLive() {
 
   const oldest = live?.oldest_seconds
   const completions = { key: 'n', label: t('live.completions'), align: 'right' as const }
+  const guests = { key: 'g', label: t('live.guests'), align: 'right' as const }
   return (
     <AdminShell
       token={token}
@@ -128,12 +131,16 @@ export function AdminLive() {
       {!live && !error && <Loading />}
       {live && (
         <>
-          {/* Seven readouts; the oldest wait in whole minutes, with no warning colour at any age */}
+          {/* Seven readouts; the oldest wait in whole minutes, in the warning colour from N minutes on */}
           <div className="gc-admin-stats">
             <StatTile label={t('live.loggedIn')} value={live.logged_in} />
             <StatTile label={t('live.active')} value={live.active} />
             <StatTile label={t('live.waiting')} value={live.waiting} />
-            <StatTile label={t('live.oldest')} value={oldest == null ? '—' : t('live.minutes', { count: Math.floor(oldest / 60) })} />
+            <StatTile
+              label={t('live.oldest')}
+              value={oldest == null ? '—' : t('live.minutes', { count: Math.floor(oldest / 60) })}
+              warn={oldest != null && oldest >= live.warn_minutes * 60 ? t('live.long') : undefined}
+            />
             <StatTile label={t('live.bought')} value={live.bought} />
             <StatTile label={t('live.issued')} value={live.issued} />
             <StatTile label={t('live.left')} value={live.left} />
@@ -150,23 +157,23 @@ export function AdminLive() {
           <Card>
             <SectionHeading>{t('live.byType')}</SectionHeading>
             <DataTable
-              columns={[{ key: 'type', label: t('live.type') }, completions]}
-              rows={live.by_type.map((r) => ({ id: r.name, type: t(`types.${r.name}`), n: r.completions }))}
+              columns={[{ key: 'type', label: t('live.type') }, completions, guests]}
+              rows={live.by_type.map((r) => ({ id: r.name, type: t(`types.${r.name}`), n: r.completions, g: r.guests }))}
               empty={t('live.none')}
             />
           </Card>
           <Card>
             <SectionHeading>{t('live.byStage')}</SectionHeading>
             <DataTable
-              columns={[{ key: 'stage', label: t('live.stage') }, completions]}
-              rows={live.by_stage.map((s) => ({ id: s.number, stage: `${s.number}. ${s.name}`, n: s.completions }))}
+              columns={[{ key: 'stage', label: t('live.stage') }, completions, guests]}
+              rows={live.by_stage.map((s) => ({ id: s.number, stage: `${s.number}. ${s.name}`, n: s.completions, g: s.guests }))}
               empty={t('live.none')}
             />
           </Card>
           <Card>
             <SectionHeading>{t('live.partners')}</SectionHeading>
             <DataTable
-              columns={[{ key: 'partner', label: t('live.partner') }, completions, { key: 'g', label: t('live.guests'), align: 'right' }]}
+              columns={[{ key: 'partner', label: t('live.partner') }, completions, guests]}
               rows={live.partners.map((p) => ({ id: p.partner, partner: p.partner, n: p.completions, g: p.guests }))}
               empty={t('live.none')}
             />

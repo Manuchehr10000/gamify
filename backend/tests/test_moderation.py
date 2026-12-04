@@ -78,7 +78,8 @@ def test_queue_shows_unchecked_submissions_newest_first(client, admin, guest, cl
         db.execute(update(Guest).values(last_name="Петров"))
         db.commit()
     mod = moderator_headers(client)
-    assert queue(client, mod) == {"moderator": "Модератор 1", "waiting": 0, "oldest_seconds": None, "items": []}
+    assert queue(client, mod) == {"moderator": "Модератор 1", "waiting": 0, "oldest_seconds": None, "items": [],
+                                 "warn_minutes": 10}
     send_photo(client, guest, t["photo1"])
     send_text(client, guest, t["text1"], "Отличный форум")
     send_photo(client, guest, t["both1"], text="Стих")

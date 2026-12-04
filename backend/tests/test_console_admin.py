@@ -60,19 +60,20 @@ def test_live_gives_the_seven_readouts_and_the_three_tables(client, admin):  # n
         "Призов куплено", "Выдано на стендах", "Осталось"]
     page = PAGES["AdminLive"]
     # Seven readouts, and piece 19's four push counts
-    assert page.count("<StatTile ") == 11
+    assert len(re.findall(r"<StatTile\b", page)) == 11
     assert page.count("<DataTable") == 4  # the three tables and the balance check's mismatches
-    # Types and stages have Выполнений only; partners also Уникальных участников
-    assert page.count("t('live.guests')") == 1
+    # Piece 033: types, stages and partners all have Выполнений and Уникальных участников
+    assert page.count("t('live.guests')") == 1 and page.count(", guests]") == 3
     assert (RU["live"]["byType"], RU["live"]["byStage"], RU["live"]["partners"]) == (
         "Выполнения по типам заданий", "Выполнения по этапам", "Партнёры")
     assert RU["live"]["report"] == "Скачать отчёт по партнёрам"
 
 
-def test_the_oldest_wait_is_whole_minutes_with_no_warning_colour():
+def test_the_oldest_wait_is_whole_minutes_amber_from_n_minutes():
     assert RU["live"]["minutes"] == "{{count}} мин"
     assert "Math.floor(oldest / 60)" in PAGES["AdminLive"]
-    assert "tone" not in re.search(r"<StatTile label=\{t\('live.oldest'\)\}[^\n]*", PAGES["AdminLive"]).group(0)
+    # Piece 033: amber at N minutes or more, N from the server
+    assert "live.warn_minutes * 60" in PAGES["AdminLive"]
 
 
 def test_from_768px_the_menu_is_a_side_menu_with_woodgrain_trim():
