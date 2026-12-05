@@ -653,7 +653,7 @@ html[data-theme="forum"] body {
 /* Hall board: the dark screen, read from across the room. Ten rows fit one 1080p screen:
    above 1280px the type grows with the width but stops where the height runs out */
 .gc-hall-board { --hall-min-font: 40px; display: flex; min-height: 100dvh; padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left)); color: var(--ink); }
-.gc-hall-board__screen { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-6); background: var(--surface-sunken); border: var(--border-w) solid var(--shadow-ink); box-shadow: var(--shadow-screen), var(--shadow-raised); }
+.gc-hall-board__screen { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-6); border: 0; border-radius: 0; box-shadow: none; }
 .gc-hall-board__titles { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .gc-hall-board__event { margin: 0; color: var(--ink-muted); font-family: var(--font-sans); font-weight: 600; font-size: max(var(--hall-min-font), 24px); line-height: 1.2; }
 .gc-hall-board__title { margin: 0; color: var(--primary-ink); overflow-wrap: anywhere; }
@@ -670,7 +670,7 @@ html[data-theme="forum"] body {
 .gc-hall-board__place { flex: none; width: 2.5ch; text-align: right; color: var(--ink-muted); }
 .gc-hall-board__row--top .gc-hall-board__place { color: var(--coin-ink); }
 .gc-hall-board__who { display: flex; flex: 1 1 auto; align-items: baseline; gap: var(--space-1) var(--space-4); min-width: 0; }
-.gc-hall-board__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-weight: 700; font-size: max(var(--hall-min-font), 28px); line-height: 1.2; }
+.gc-hall-board__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: max(var(--hall-min-font), 28px); line-height: 1.2; }
 .gc-hall-board__badges { display: inline-flex; flex: none; align-self: center; color: var(--coin-ink); font-size: max(var(--hall-min-font), 28px); }
 .gc-hall-board__badges .gc-icon { width: 0.8em; height: 0.8em; }
 .gc-hall-board__level { flex: none; color: var(--ink-muted); font-family: var(--font-sans); font-weight: 500; font-size: max(var(--hall-min-font), 18px); line-height: 1.2; white-space: nowrap; }
@@ -987,6 +987,25 @@ html[data-theme="forum"] body {
 .gc-level-up[data-theme="forum"] { background: #1e20b6; }
 .gc-level-up[data-theme="forum"] .gc-level-up__tile { border: 0; border-radius: 50%; background: var(--pill); color: var(--on-pill); box-shadow: none; }
 .gc-level-up[data-theme="forum"] .gc-level-up__close { background: var(--pill); color: var(--on-pill); border-color: var(--pill); }
+
+/* The hall screen (piece 043): every slide a band, the top 10 on royal with yellow Unbounded places and points,
+   guests' names in Montserrat 800, partners' logos on white tiles on a pale band */
+.gc-hall-board { background: #1e20b6; }
+.gc-hall-board__screen--royal { background: #1e20b6; }
+.gc-hall-board__screen--pale { background: var(--pale); }
+:is([data-theme="forum"], [data-theme="forum-light"]) .gc-hall-board__screen { border-radius: 20px; }
+.gc-hall-board__title { color: var(--ink); }
+.gc-hall-board__event { color: var(--ink-muted); }
+.gc-hall-board__place, .gc-hall-board__row--top .gc-hall-board__place { color: var(--pill); font-family: var(--font-score); font-weight: 800; }
+.gc-hall-board__points, .gc-hall-board__row--top .gc-hall-board__points { color: var(--pill); font-family: var(--font-score); font-weight: 800; }
+.gc-hall-board__badges { color: var(--pill); }
+.gc-hall-board__clock { color: var(--pill); }
+.gc-hall-board__row { border-bottom-color: var(--line); }
+.gc-hall-board__countdown-left { color: var(--pill); font-weight: 800; }
+.gc-hall-board__countdown-name { font-family: var(--font-display); font-weight: 800; }
+.gc-hall-board__push { color: var(--ink); font-family: var(--font-display); font-weight: 800; }
+.gc-hall-board__logos-title { color: var(--ink); }
+.gc-hall-board__logo.gc-logo-tile { padding: var(--space-4); }
 
 /* Print: the QR sheet and the frozen top 10 come out clean, with no switches, no menu, no ground and no shadows,
    each QR in its own cut-out */

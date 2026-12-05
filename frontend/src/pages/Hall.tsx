@@ -281,7 +281,12 @@ export function Hall() {
   const style = { '--hall-min-font': `${hall?.min_font_px ?? 40}px` } as CSSProperties
   return (
     <Shell theme="dark" className="gc-hall-board">
-      <div className={`gc-hall-board__screen ${view === 'air' ? 'gc-hall-board__screen--air' : ''}`} style={style}>
+      {/* Every slide is one of the site's bands: royal, the partners' logos on pale blue */}
+      <div
+        className={`gc-hall-board__screen gc-hall-board__screen--${view === 'logos' ? 'pale' : 'royal'} ${view === 'air' ? 'gc-hall-board__screen--air' : ''}`}
+        data-theme={view === 'logos' ? 'forum-light' : 'forum'}
+        style={style}
+      >
         <header className="gc-hall-board__titles">
           <p className="gc-hall-board__event">{t('hall.forum')}</p>
           {view === 'air' && (
@@ -302,7 +307,7 @@ export function Hall() {
           {view === 'push' && <p className="gc-hall-board__push">{push}</p>}
           {view === 'countdown' && hall?.next && (
             <div className="gc-hall-board__countdown">
-              <p className="gc-hall-board__countdown-what">{t(`hall.countdown.${hall.next.kind}`)}</p>
+              <p className="gc-hall-board__countdown-what gc-heading">{t(`hall.countdown.${hall.next.kind}`)}</p>
               {hall.next.name && <p className="gc-hall-board__countdown-name">{hall.next.name}</p>}
               <p className="gc-hall-board__countdown-left gc-num">{remaining(Date.parse(hall.next.at) - now)}</p>
             </div>
@@ -310,10 +315,10 @@ export function Hall() {
           {view === 'countdown' && !hall?.next && <Top hall={hall} now={now} />}
           {visibleLogos && (
             <div className="gc-hall-board__logos">
-              <p className="gc-hall-board__logos-title">{t('hall.partners')}</p>
+              <p className="gc-hall-board__logos-title gc-heading">{t('hall.partners')}</p>
               <ul className="gc-hall-board__logo-grid">
                 {visibleLogos.map((lg) => (
-                  <li key={lg.id} className={`gc-hall-board__logo gc-hall-board__logo--${lg.size}`}>
+                  <li key={lg.id} className={`gc-logo-tile gc-hall-board__logo gc-hall-board__logo--${lg.size}`}>
                     <img src={API_URL + lg.url} alt={lg.name} onError={(e) => { e.currentTarget.parentElement!.hidden = true }} />
                   </li>
                 ))}
@@ -333,7 +338,7 @@ function Top({ hall, now }: { hall: HallData | null; now: number }) {
   return (
     <>
       <div className="gc-hall-board__title-row">
-        <h1 className="gc-hall-board__title gc-display-xl">{t('hall.title')}</h1>
+        <h1 className="gc-hall-board__title gc-heading">{t('hall.title')}</h1>
         {hall && <time className="gc-hall-board__clock gc-num">{hhmm(new Date(now).toISOString())}</time>}
       </div>
       {hall?.frozen && (
