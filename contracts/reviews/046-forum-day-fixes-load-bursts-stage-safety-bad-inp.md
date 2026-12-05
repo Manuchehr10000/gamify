@@ -1,7 +1,7 @@
 # Security review: 046-forum-day-fixes-load-bursts-stage-safety-bad-inp
 <!-- Written by the Ship kit (review-write, review-skip, review-waive). Don't edit it by hand. -->
 Contract: 046-forum-day-fixes-load-bursts-stage-safety-bad-inp
-Stamp: d01fabc83ff8393e
+Stamp: 49a88b51a524cb8a
 Scope: reviewed
 Spend: standard (reviewer opus, checker sonnet)
 Date: 2026-12-05
