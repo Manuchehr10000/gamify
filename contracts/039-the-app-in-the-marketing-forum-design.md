@@ -79,10 +79,11 @@ Screens: 18
 - /admin/settings
 - * (the not-found page)
 
-Endpoints: 2
+Endpoints: 3
 
 - GET /api/version
 - PUT /api/admin/settings/{key}
+- GET /api/market
 
 Tables: 0
 

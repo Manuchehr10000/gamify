@@ -9,7 +9,7 @@ From the head: The app in the Marketing Forum design
 
 ## What users see
 - /market, /app/rating and /app/profile are stacks of the site's bands, each opening with an eyebrow, then a heading and muted lead text.
-- Prizes are the site's pale-blue cards; a prize the guest can afford is the all-yellow card. Partner logos in the market sit on the site's white tiles. Prize names are in Montserrat 800.
+- Prizes are the site's pale-blue cards; a prize the guest can afford is the all-yellow card. Partner logos in the market sit on the site's white tiles: GET /api/market sends each prize's partner logo (owner, 2026-12-05: «2 approve»). Prize names are in Montserrat 800.
 - Points, rank and level are big yellow Unbounded numbers with a short caption, as the site's «500 мест в зале». Filters and tabs are pills; the active one is yellow.
 - The level-up and badge moment is a full-screen royal band with a big yellow number or badge and one pill.
 - Layout order, words and behaviour stay as they are, except where a band replaces a frame.
@@ -29,5 +29,6 @@ Screens: 3
 - /market
 - /app/rating
 - /app/profile
-Endpoints: 0
+Endpoints: 1
+- GET /api/market
 Tables: 0
