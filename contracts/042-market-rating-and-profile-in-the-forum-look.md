@@ -1,5 +1,5 @@
 # Contract: Market, rating and profile in the forum look
-Status: building
+Status: on-dev
 Base: 1e188f519a
 Tracker: https://app.notion.com/p/42dc62b4be6081cab9ccd4054615028b
 Head: 039-the-app-in-the-marketing-forum-design
