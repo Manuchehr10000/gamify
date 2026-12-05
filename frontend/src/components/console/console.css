@@ -350,13 +350,8 @@ html[data-theme="forum"] body {
 .gc-wallet__totals { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-6); row-gap: var(--space-1); padding: var(--space-2) var(--space-4); }
 .gc-wallet__chev { position: absolute; right: var(--space-2); top: 50%; transform: translateY(-50%); display: flex; color: var(--ink-muted); }
 
-/* Stage bar: the segmented bar */
+/* Stage bar: the timeline, then the stage name and its end */
 .gc-stage-bar { display: flex; flex-direction: column; gap: var(--space-2); }
-.gc-stage-bar__track { display: flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-1); background: var(--surface-sunken); border: var(--border-w) solid var(--border); border-radius: var(--radius-0); }
-.gc-stage-bar__seg { display: block; flex: 1 1 0; min-width: 0; height: 8px; }
-.gc-stage-bar__seg--past { background: var(--primary-pressed); }
-.gc-stage-bar__seg--current { height: 12px; background: var(--primary); box-shadow: 0 0 0 var(--border-w) var(--shadow-ink); }
-.gc-stage-bar__seg--future { box-shadow: inset 0 0 0 var(--border-w) var(--line); }
 .gc-stage-bar__row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .gc-stage-bar__name { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .gc-stage-bar__until { flex-shrink: 0; margin: 0; color: var(--ink-muted); white-space: nowrap; }
@@ -876,13 +871,73 @@ html[data-theme="forum"] body {
 [data-theme="forum"] .gc-eyebrow { color: var(--pill); }
 .gc-band .gc-card { background: var(--pale); border: 0; border-radius: 20px; box-shadow: none; }
 .gc-band--pale .gc-card, [data-theme="forum"].gc-band .gc-card { background: var(--surface); }
-.gc-band .gc-button--primary:not(.gc-button--disabled), .gc-top-bar .gc-button--primary:not(.gc-button--disabled) { background: var(--pill); color: var(--on-pill); }
+.gc-band .gc-button--primary:not(.gc-button--disabled), .gc-top-bar .gc-button--primary:not(.gc-button--disabled) { background: var(--pill); color: var(--on-pill); border-color: var(--pill); }
 .gc-band .gc-button--primary:active:not(.gc-button--disabled) { background: var(--primary-pressed); }
 .gc-band .gc-button--outline, .gc-top-bar .gc-button--outline { background: transparent; color: var(--ink); border-color: currentColor; }
 .gc-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .gc-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 var(--space-4); border: var(--border-w) solid var(--border); border-radius: 999px; background: transparent; color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .gc-pill[aria-selected="true"], .gc-pill--active { background: var(--pill); border-color: var(--pill); color: var(--on-pill); }
 .gc-pill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Guest screens (piece 041): the top bar and bands, each band's content in the phone column */
+.gc-page { display: flex; flex-direction: column; min-height: 100dvh; width: 100%; overflow-x: hidden; overflow-x: clip; background: var(--ground); }
+.gc-page .gc-band__col { max-width: var(--content-max); }
+.gc-page > .gc-band:last-child { flex: 1 0 auto; padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom)); }
+.gc-band__back { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; min-height: var(--target); margin-left: calc(var(--space-1) * -1); color: var(--ink-muted); text-decoration: none; }
+.gc-band__hero { margin: 0; overflow-wrap: anywhere; }
+/* A heading TAG typed (a task's name, a guest's name): Montserrat 800, every Tajik letter in the one face */
+.gc-tag-heading { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; white-space: pre-line; }
+.gc-band__list { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+/* The wallet in the top bar: the level small, points and coins as big yellow Unbounded numbers */
+.gc-top-bar .gc-wallet { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 var(--space-3); width: auto; min-height: var(--target); padding: 0 var(--space-6) 0 0; border: 0; background: none; box-shadow: none; color: var(--ink); text-decoration: none; }
+.gc-top-bar .gc-wallet__line { justify-content: flex-end; }
+.gc-top-bar .gc-wallet__level { color: var(--ink); }
+.gc-top-bar .gc-wallet__hint { display: none; }
+.gc-top-bar .gc-wallet__totals { padding: 0; column-gap: var(--space-3); }
+.gc-top-bar .gc-wallet__chev { right: 0; }
+.gc-top-bar .gc-amount { color: var(--pill); }
+.gc-top-bar .gc-amount__num { font-family: var(--font-score); font-size: 20px; line-height: 24px; font-weight: 800; }
+/* The timeline: a yellow-ringed dot per stage on a thin line, past ones and the current one filled */
+.gc-timeline { position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 0 2px; min-height: 40px; }
+.gc-timeline::before { content: ""; position: absolute; left: 10px; right: 10px; top: 8px; height: 2px; background: var(--line); }
+.gc-timeline__step { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; }
+.gc-timeline__dot { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--pill); background: var(--ground); }
+.gc-timeline__step--past .gc-timeline__dot { background: var(--pill); opacity: 0.6; }
+.gc-timeline__step--current .gc-timeline__dot { background: var(--pill); box-shadow: 0 0 0 4px rgba(254,208,70,0.3); }
+.gc-timeline__time { color: var(--pill); white-space: nowrap; }
+[data-theme="forum-light"] .gc-timeline__time { color: var(--ink); }
+.gc-stage-bar__time { color: var(--pill); }
+[data-theme="forum-light"] .gc-stage-bar__time { color: var(--ink); }
+/* Cards in a light band: pale blue, 20px corners, no frame; the type tag a pill; a task's name in Montserrat 800 */
+.gc-band :is(.gc-task-card, .gc-quiz-question, .gc-nav-row, .gc-message-card, .gc-result-card) { border: 0; border-radius: 20px; box-shadow: none; }
+[data-theme="forum-light"].gc-band :is(.gc-task-card, .gc-quiz-question, .gc-nav-row, .gc-message-card, .gc-result-card) { background: var(--pale); }
+[data-theme="forum-light"].gc-band--pale :is(.gc-task-card, .gc-quiz-question, .gc-nav-row, .gc-message-card, .gc-result-card) { background: var(--surface); }
+.gc-band .gc-callout { border-width: 0 0 0 6px; border-style: solid; border-radius: 20px; box-shadow: none; }
+.gc-band .gc-task-card:active, .gc-band .gc-nav-row:active { transform: none; }
+.gc-band .gc-task-card__text { font-family: var(--font-display); font-weight: 800; }
+.gc-band .gc-task-type-tag__type { padding: 0 var(--space-3); border: var(--border-w) solid currentColor; border-radius: 999px; color: var(--primary-ink); }
+.gc-band .gc-task-type-tag__word { font-family: var(--font-sans); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
+.gc-band .gc-task-type-tag__partner, .gc-band .gc-multiplier { border: 0; border-radius: 999px; }
+.gc-band .gc-task-card__multiplier { top: var(--space-3); right: var(--space-3); }
+/* A boosted task (the stage multiplies its points) is the site's all-yellow card */
+[data-theme].gc-band .gc-task-card--boosted { background: var(--pill); color: var(--on-pill); }
+.gc-band .gc-task-card--boosted :is(.gc-amount, .gc-task-type-tag, .gc-task-type-tag__type, .gc-task-type-tag__icon, .gc-task-type-tag__deadline) { color: var(--on-pill); }
+.gc-band .gc-task-card--boosted .gc-multiplier { background: var(--on-pill); color: var(--pill); }
+.gc-band .gc-task-card--done { box-shadow: inset 0 0 0 var(--border-w) var(--success); }
+.gc-band .gc-task-card--rejected { box-shadow: inset 0 0 0 var(--border-w) var(--danger); }
+/* On a royal band every number is yellow: points as well as coins */
+[data-theme="forum"].gc-band .gc-amount--points { color: var(--pill); }
+/* Quiz: the timer's number big and yellow, the answers pills */
+.gc-band .gc-countdown-timer__screen { border: 0; padding: var(--space-2); }
+[data-theme="forum"] .gc-countdown-timer__time, [data-theme="forum"] .gc-result-card__score { color: var(--pill); }
+.gc-band .gc-quiz-question__option { border-radius: 999px; box-shadow: none; background: var(--surface); }
+.gc-band .gc-quiz-question__letter { border-radius: 50%; }
+.gc-band .gc-quiz-question__option--selected { background: var(--pill); color: var(--on-pill); border-color: var(--pill); transform: none; }
+.gc-band .gc-quiz-question__option--selected .gc-quiz-question__letter { background: var(--on-pill); color: var(--pill); border-color: var(--on-pill); }
+/* Welcome: the site's hero, centred on the royal band */
+.gc-band .gc-welcome-hero { background: none; border: 0; box-shadow: none; }
+.gc-band .gc-welcome-hero__points { border-color: var(--pill); }
+.gc-band .gc-welcome-hero__points .gc-icon, .gc-band .gc-welcome-hero__points .gc-score-l { color: var(--pill); font-family: var(--font-score); }
 
 /* Print: the QR sheet and the frozen top 10 come out clean, with no switches, no menu, no ground and no shadows,
    each QR in its own cut-out */

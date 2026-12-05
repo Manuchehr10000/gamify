@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
 import { DeletePhoto, DoneMessage, ResultCard, Reward, ReviewNote, TaskTypeTag } from '../components/console/game'
-import { Button, Callout, Card, Checkbox, Icon, Loading, MessageCard, PageHeader, Screen, Spinner } from '../components/console/ui'
+import { Band, Button, Callout, Card, Checkbox, GuestPage, Icon, Loading, MessageCard, Spinner } from '../components/console/ui'
 import { cache, type Award, type Task } from '../feed'
 import { forgetUpload, isWaiting, prepare, send, useUpload, type Upload } from '../uploads'
 import { useConfigVersion } from '../version'
@@ -257,36 +257,43 @@ export function TaskDetail() {
 
   if (shown) {
     return (
-      <Screen>
-        <ResultCard award={shown} />
-        <DoneMessage text={shown.task.message} />
-      </Screen>
+      <GuestPage>
+        <Band tone="royal" eyebrow={t(`types.${shown.task.type}`)}>
+          <ResultCard award={shown} />
+          <DoneMessage text={shown.task.message} />
+        </Band>
+      </GuestPage>
     )
   }
-  if (state.kind === 'loading') return <Screen><Loading /></Screen>
+  if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind === 'missing') {
     return (
-      <Screen>
-        <MessageCard icon="alert" title={t('task.missing')} action={<Button to="/app" icon="chevron-left">{t('feed.toFeed')}</Button>} />
-      </Screen>
+      <GuestPage>
+        <Band tone="white">
+          <MessageCard icon="alert" title={t('task.missing')} action={<Button to="/app" icon="chevron-left">{t('feed.toFeed')}</Button>} />
+        </Band>
+      </GuestPage>
     )
   }
 
   const { task } = state
   return (
-    <Screen>
-      <PageHeader title={t(`types.${task.type}`)} back={{ to: '/app', label: t('feed.toFeed') }} />
-      <Card>
+    <GuestPage>
+      <Band tone="royal" back={{ to: '/app', label: t('feed.toFeed') }} eyebrow={t(`types.${task.type}`)}>
         <TaskTypeTag task={task} showType={false} />
-        <p className="gc-body-l m-0 whitespace-pre-line [overflow-wrap:anywhere]">{task.text}</p>
+        <h1 className="gc-tag-heading">{task.text}</h1>
         <Reward task={task} size="m" />
-        <Action task={task} onAward={setAward} />
-        {/* A quiz or a poll shows it on its result screen */}
-        {task.method !== 'quiz' && task.method !== 'poll' && <DoneMessage text={task.message} />}
-        {task.photo_id != null && (
-          <DeletePhoto key={task.photo_id} photoId={task.photo_id} undecided={!!task.photo_undecided} onDeleted={load} />
-        )}
-      </Card>
-    </Screen>
+      </Band>
+      <Band tone="white">
+        <Card>
+          <Action task={task} onAward={setAward} />
+          {/* A quiz or a poll shows it on its result screen */}
+          {task.method !== 'quiz' && task.method !== 'poll' && <DoneMessage text={task.message} />}
+          {task.photo_id != null && (
+            <DeletePhoto key={task.photo_id} photoId={task.photo_id} undecided={!!task.photo_undecided} onDeleted={load} />
+          )}
+        </Card>
+      </Band>
+    </GuestPage>
   )
 }

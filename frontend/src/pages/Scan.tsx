@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
 import { ResultCard } from '../components/console/game'
-import { Loading, MessageCard, Screen } from '../components/console/ui'
+import { Band, GuestPage, Loading, MessageCard } from '../components/console/ui'
 import type { Award } from '../feed'
 
 type State =
@@ -37,11 +37,13 @@ export function Scan() {
   }, [code, t])
 
   return (
-    <Screen>
-      {state.kind === 'loading' && <Loading />}
-      {state.kind === 'message' && <MessageCard icon="alert" title={state.text} />}
-      {state.kind === 'notFound' && <ResultCard award={null} />}
-      {state.kind === 'done' && <ResultCard award={state.award} />}
-    </Screen>
+    <GuestPage>
+      <Band tone="royal" eyebrow={t('common.title')}>
+        {state.kind === 'loading' && <Loading />}
+        {state.kind === 'message' && <MessageCard icon="alert" title={state.text} />}
+        {state.kind === 'notFound' && <ResultCard award={null} />}
+        {state.kind === 'done' && <ResultCard award={state.award} />}
+      </Band>
+    </GuestPage>
   )
 }

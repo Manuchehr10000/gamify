@@ -37,11 +37,10 @@ def test_the_clock_is_in_the_number_font_and_never_below_the_minimum_size():
 
 
 def test_app_shows_wallet_then_stage_and_tasks_then_market_then_rating():
-    body = FEED[FEED.index("<Wallet feed={feed} />"):]
-    order = [body.index(s) for s in ("<Wallet", "<Body feed", 'to="/market"', 'to="/app/rating"')]
+    body = FEED[FEED.index("<GuestPage top={<Wallet feed={feed} />}>"):]
+    order = [body.index(s) for s in ("<Wallet", "<StageBanner", "<PushAsk", "<Body feed", 'to="/market"', 'to="/app/rating"')]
     assert order == sorted(order)
-    # Banners and prompts stay above the wallet
-    assert FEED.index("<StageBanner") < FEED.index("<Wallet") and FEED.index("<PushAsk") < FEED.index("<Wallet")
+    # The wallet sits in the top bar (piece 041); banners and prompts open the royal band, above the stage and tasks
     # The stage bar, the empty-stage text and «Игра начнётся в …» / «Игра завершена» all stay in Body
     b = FEED[FEED.index("function Body("):FEED.index("const minutesLeft")]
     assert all(s in b for s in ("<StageBar", "t('feed.empty')", "t('feed.over')", "t('feed.before'"))

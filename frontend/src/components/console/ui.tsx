@@ -97,6 +97,17 @@ export function Screen({ children, theme = 'dark', wide, center }:
   )
 }
 
+// A guest screen in the site's layout: the royal top bar (the wallet on its right where the screen has one), then
+// the screen's bands, royal and white or pale blue in turn, each in the phone column
+export function GuestPage({ top, children }: { top?: ReactNode; children: ReactNode }) {
+  return (
+    <Shell theme="dark" className="gc-page">
+      <TopBar>{top}</TopBar>
+      {children}
+    </Shell>
+  )
+}
+
 // The site's royal top bar: the wordmark (the mountain logo once TAG's file is in the app), and on the right the
 // guest's wallet or the staff member's role and «Выйти»
 export function TopBar({ children }: { children?: ReactNode }) {
@@ -109,17 +120,26 @@ export function TopBar({ children }: { children?: ReactNode }) {
 }
 
 // One of the site's bands: royal, white or pale blue, opening with a small-caps eyebrow, a heading and muted lead
-// text. A royal band is on the royal theme, the others on the light one, whatever the page around them.
-export function Band({ tone, eyebrow, title, lead, children, className = '' }: {
-  tone: 'royal' | 'white' | 'pale'; eyebrow?: string; title?: string; lead?: ReactNode; children?: ReactNode; className?: string
+// text. A royal band is on the royal theme, the others on the light one, whatever the page around them. back: the
+// link above the heading; top: the band heads the page, so its heading is the page's <h1>
+export function Band({ tone, eyebrow, title, lead, back, top, children, className = '' }: {
+  tone: 'royal' | 'white' | 'pale'; eyebrow?: string; title?: string; lead?: ReactNode
+  back?: { to: string; label: string }; top?: boolean; children?: ReactNode; className?: string
 }) {
+  const Heading = top ? 'h1' : 'h2'
   return (
     <section className={`gc-band gc-band--${tone} ${className}`} data-theme={tone === 'royal' ? 'forum' : 'forum-light'}>
       <div className="gc-band__col">
+        {back && (
+          <Link to={back.to} className="gc-band__back gc-label">
+            <Icon name="chevron-left" size={20} />
+            <span>{back.label}</span>
+          </Link>
+        )}
         {(eyebrow || title || lead) && (
           <div className="gc-band__head">
             {eyebrow && <p className="gc-eyebrow">{eyebrow}</p>}
-            {title && <h2 className="gc-band__title gc-heading">{title}</h2>}
+            {title && <Heading className="gc-band__title gc-heading">{title}</Heading>}
             {lead && <p className="gc-band__lead gc-body-l">{lead}</p>}
           </div>
         )}

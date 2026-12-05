@@ -28,19 +28,24 @@ export function Wallet({ feed }: { feed: Feed }) {
   )
 }
 
+// The stage as the site's timeline: a yellow dot per stage, the current one filled with its start time under it,
+// then its name and «до 12:30»
 export function StageBar({ stage, count }: { stage: Stage; count: number }) {
   const { t } = useTranslation()
   const [before, time, after] = splitNumber(t('feed.until', { time: hhmm(stage.ends_at) }))
   const mark = multiplierMark(stage)
   return (
     <div className="gc-stage-bar">
-      <div className="gc-stage-bar__track" role="img" aria-label={t('feed.stageOf', { n: stage.number, count })}>
-        {Array.from({ length: count }, (_, i) => (
-          <i
-            key={i}
-            className={`gc-stage-bar__seg gc-stage-bar__seg--${i + 1 < stage.number ? 'past' : i + 1 === stage.number ? 'current' : 'future'}`}
-          />
-        ))}
+      <div className="gc-timeline" role="img" aria-label={t('feed.stageOf', { n: stage.number, count })}>
+        {Array.from({ length: count }, (_, i) => {
+          const when = i + 1 < stage.number ? 'past' : i + 1 === stage.number ? 'current' : 'future'
+          return (
+            <span key={i} className={`gc-timeline__step gc-timeline__step--${when}`}>
+              <i className="gc-timeline__dot" />
+              {when === 'current' && <span className="gc-timeline__time gc-score-s gc-num">{hhmm(stage.starts_at)}</span>}
+            </span>
+          )
+        })}
       </div>
       <div className="gc-stage-bar__row">
         <p className="gc-stage-bar__name gc-display-m">

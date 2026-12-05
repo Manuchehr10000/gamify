@@ -1,5 +1,6 @@
 # Contract: Guest arrival and tasks in the forum look
-Status: ready
+Status: building
+Base: 5fe750ee3c
 Tracker: https://app.notion.com/p/42dc62b4be608114a8a1fed3a3cb734d
 Head: 039-the-app-in-the-marketing-forum-design
 Approved: 2026-12-05 by Manu, go on chain 039-the-app-in-the-marketing-forum-design

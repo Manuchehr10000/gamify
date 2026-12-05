@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
-import { Button, Callout, Card, Icon, Loading, MessageCard, PageHeader, Screen } from '../components/console/ui'
+import { Band, Button, Callout, Card, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 import { CountdownTimer, QuizQuestion } from '../components/console/rewards'
 import { DoneMessage } from '../components/console/game'
 
@@ -98,36 +98,47 @@ export function Quiz() {
   }, [running, state, call])
 
   return (
-    <Screen>
-      <PageHeader title={t(state.kind === 'ready' && state.quiz.poll ? 'quiz.poll' : 'types.quiz')} back={{ to: '/app', label: t('feed.toFeed') }} />
-      {state.kind === 'loading' && <Loading />}
-      {state.kind === 'error' && (
-        <MessageCard
-          icon={state.locked ? 'lock' : 'alert'}
-          title={state.message}
-          action={<Button variant="outline" to="/app">{t('feed.toFeed')}</Button>}
-        />
-      )}
-      {state.kind === 'ready' && state.quiz.result && <Result quiz={state.quiz} timeUp={timeUp} />}
-      {state.kind === 'ready' && !state.quiz.result && state.quiz.question && (
-        <>
-          {left !== null && <CountdownTimer seconds={left} />}
-          <QuizQuestion
-            number={state.quiz.answered + 1}
-            total={state.quiz.total}
-            text={state.quiz.question.text}
-            options={state.quiz.question.options}
-            selected={selected}
-            disabled={busy || timeUp}
-            onSelect={(n) => {
-              setSelected(n)
-              void call('answer', { question: state.quiz.question!.number, option: n })
-            }}
+    <GuestPage>
+      <Band
+        tone="royal"
+        top
+        back={{ to: '/app', label: t('feed.toFeed') }}
+        eyebrow={t('common.title')}
+        title={t(state.kind === 'ready' && state.quiz.poll ? 'quiz.poll' : 'types.quiz')}
+      >
+        {state.kind === 'ready' && !state.quiz.result && state.quiz.question && left !== null && <CountdownTimer seconds={left} />}
+        {state.kind === 'ready' && state.quiz.result && <Result quiz={state.quiz} timeUp={timeUp} />}
+      </Band>
+      {!(state.kind === 'ready' && state.quiz.result) && (
+        <Band tone="white">
+        {state.kind === 'loading' && <Loading />}
+        {state.kind === 'error' && (
+          <MessageCard
+            icon={state.locked ? 'lock' : 'alert'}
+            title={state.message}
+            action={<Button variant="outline" to="/app">{t('feed.toFeed')}</Button>}
           />
-          {error && <Callout tone="danger">{error}</Callout>}
-        </>
+        )}
+        {state.kind === 'ready' && !state.quiz.result && state.quiz.question && (
+          <>
+            <QuizQuestion
+              number={state.quiz.answered + 1}
+              total={state.quiz.total}
+              text={state.quiz.question.text}
+              options={state.quiz.question.options}
+              selected={selected}
+              disabled={busy || timeUp}
+              onSelect={(n) => {
+                setSelected(n)
+                void call('answer', { question: state.quiz.question!.number, option: n })
+              }}
+            />
+            {error && <Callout tone="danger">{error}</Callout>}
+          </>
+        )}
+        </Band>
       )}
-    </Screen>
+    </GuestPage>
   )
 }
 

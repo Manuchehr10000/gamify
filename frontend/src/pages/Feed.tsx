@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
 import { HomeScreenGuide, LevelUp, MultiplierCorner, PushAsk, PushBanner, Reward, ReviewNote, StageBanner, StageBar, TaskTypeTag, Wallet } from '../components/console/game'
 import { badgeIcon, type IconName } from '../components/console/icons'
-import { Callout, Loading, MessageCard, NavRow, PageHeader, Screen, StatusChip } from '../components/console/ui'
+import { Band, Callout, GuestPage, Loading, MessageCard, NavRow, StatusChip } from '../components/console/ui'
 import { cache, feedPath, hhmm, multiplierMark, type Feed as FeedData, type Stage, type Task } from '../feed'
 import { closeGuide, enablePush, firstSight, guideClosed, markAsked, mayAsk, needsHomeScreen, useLoginInAddress, type FeedPush } from '../push'
 import { forgetUpload, isWaiting, onSent, useUpload } from '../uploads'
@@ -123,48 +123,58 @@ export function Feed() {
     load()
   }
 
-  if (state.kind === 'loading') return <Screen><Loading /></Screen>
+  if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind === 'loggedOut' || state.kind === 'error') {
     return (
-      <Screen>
-        <MessageCard icon="alert" title={t(state.kind === 'loggedOut' ? 'welcome.notFound' : 'common.error')} />
-      </Screen>
+      <GuestPage>
+        <Band tone="white">
+          <MessageCard icon="alert" title={t(state.kind === 'loggedOut' ? 'welcome.notFound' : 'common.error')} />
+        </Band>
+      </GuestPage>
     )
   }
 
   const { feed, offline } = state
   return (
-    <Screen>
+    <GuestPage top={<Wallet feed={feed} />}>
       {moments.length > 0 && (
         <LevelUp key={moments[0].title} title={moments[0].title} icon={moments[0].icon} onClose={() => setMoments((m) => m.slice(1))} />
       )}
-      <PageHeader title={t('common.title')} />
-      {offline && <Callout tone="offline">{t('feed.offline')}</Callout>}
-      {banner && <StageBanner stage={banner} onClose={() => setBanner(null)} />}
-      {pushBanner && <PushBanner push={pushBanner} onClose={() => setPushBanner(null)} />}
-      {guide && (
-        <HomeScreenGuide
-          onClose={() => {
-            closeGuide()
-            setGuide(false)
-          }}
-        />
-      )}
-      {askNow && pushKey && (
-        <PushAsk
-          busy={enabling}
-          onYes={enable}
-          onLater={() => {
-            markAsked()
-            setAnswered(true)
-          }}
-        />
-      )}
-      <Wallet feed={feed} />
-      <Body feed={feed} />
-      <NavRow to="/market" icon="bag" tone="market" label={t('feed.toMarket')} />
-      <NavRow to="/app/rating" icon="trophy" label={t('feed.toRating')} />
-    </Screen>
+      <Band
+        tone="royal"
+        eyebrow={feed.state === 'running' && feed.stage ? t('feed.stageOf', { n: feed.stage.number, count: feed.stage_count }) : undefined}
+        title={t('common.title')}
+      >
+        {offline && <Callout tone="offline">{t('feed.offline')}</Callout>}
+        {banner && <StageBanner stage={banner} onClose={() => setBanner(null)} />}
+        {pushBanner && <PushBanner push={pushBanner} onClose={() => setPushBanner(null)} />}
+        {guide && (
+          <HomeScreenGuide
+            onClose={() => {
+              closeGuide()
+              setGuide(false)
+            }}
+          />
+        )}
+        {askNow && pushKey && (
+          <PushAsk
+            busy={enabling}
+            onYes={enable}
+            onLater={() => {
+              markAsked()
+              setAnswered(true)
+            }}
+          />
+        )}
+      </Band>
+      <Band tone="white">
+        <Body feed={feed} />
+      </Band>
+      <Band tone="pale">
+        <NavRow to="/market" icon="bag" tone="market" label={t('feed.toMarket')} />
+        <NavRow to="/app/rating" icon="trophy" label={t('feed.toRating')} />
+      </Band>
+    </GuestPage>
   )
 }
 
@@ -180,7 +190,7 @@ function Body({ feed }: { feed: FeedData }) {
     <>
       <StageBar stage={stage} count={feed.stage_count} />
       {feed.tasks.length === 0 && <MessageCard title={t('feed.empty')} />}
-      <ul className="flex flex-col gap-3">
+      <ul className="gc-band__list">
         {feed.tasks.map((task) => (
           <li key={task.id}><TaskCard task={task} stage={stage} /></li>
         ))}

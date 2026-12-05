@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
 import { splitNumber } from '../components/console/icons'
-import { Button, Icon, Loading, MessageCard, Screen } from '../components/console/ui'
+import { Band, Button, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 
 type Me = { first_name: string; consented: boolean; arrival_points: number }
 type State = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; me: Me }
@@ -45,31 +45,36 @@ export function Welcome() {
     }
   }
 
-  if (state.kind === 'loading') return <Screen><Loading /></Screen>
+  if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind === 'notFound' || state.kind === 'error') {
     return (
-      <Screen>
-        <MessageCard icon="alert" title={t(state.kind === 'notFound' ? 'welcome.notFound' : 'common.error')} />
-      </Screen>
+      <GuestPage>
+        <Band tone="white">
+          <MessageCard icon="alert" title={t(state.kind === 'notFound' ? 'welcome.notFound' : 'common.error')} />
+        </Band>
+      </GuestPage>
     )
   }
   const { me } = state
   if (!me.consented) {
     return (
-      <Screen>
-        <section className="gc-welcome-hero gc-welcome-hero--consent">
-          <p className="gc-welcome-hero__consent gc-body">{t('welcome.consent')}</p>
-          <Button onClick={agree}>{t('welcome.ok')}</Button>
-        </section>
-      </Screen>
+      <GuestPage>
+        <Band tone="royal">
+          <section className="gc-welcome-hero gc-welcome-hero--consent">
+            <p className="gc-welcome-hero__consent gc-body-l">{t('welcome.consent')}</p>
+            <Button onClick={agree}>{t('welcome.ok')}</Button>
+          </section>
+        </Band>
+      </GuestPage>
     )
   }
   const [before, points, after] = splitNumber(t('welcome.points', { points: me.arrival_points }))
   return (
-    <Screen>
+    <GuestPage>
+      <Band tone="royal">
       <section className="gc-welcome-hero">
         <div className="gc-welcome-hero__body">
-          <h1 className="gc-welcome-hero__hello gc-display-l">{t('welcome.hello', { name: me.first_name })}</h1>
+          <h1 className="gc-welcome-hero__hello gc-display-xl">{t('welcome.hello', { name: me.first_name })}</h1>
           {me.arrival_points > 0 && (
             <p className="gc-welcome-hero__points gc-body-l">
               <Icon name="star" size={32} />
@@ -83,6 +88,7 @@ export function Welcome() {
           </div>
         </div>
       </section>
-    </Screen>
+      </Band>
+    </GuestPage>
   )
 }
