@@ -123,37 +123,43 @@ export function AdminLive() {
           </Button>
         </>
       )}
+      head={(
+        <>
+          <HallSwitch token={token} onLoggedOut={() => fail(new ApiError(401, null))} />
+          {error && <Callout tone="danger">{t('common.error')}</Callout>}
+          {!live && !error && <Loading />}
+          {live && (
+            <>
+              {/* Seven readouts; the oldest wait in whole minutes, in the warning colour from N minutes on */}
+              <div className="gc-admin-stats">
+                <StatTile label={t('live.loggedIn')} value={live.logged_in} />
+                <StatTile label={t('live.active')} value={live.active} />
+                <StatTile label={t('live.waiting')} value={live.waiting} />
+                <StatTile
+                  label={t('live.oldest')}
+                  value={oldest == null ? '—' : t('live.minutes', { count: Math.floor(oldest / 60) })}
+                  warn={oldest != null && oldest >= live.warn_minutes * 60 ? t('live.long') : undefined}
+                />
+                <StatTile label={t('live.bought')} value={live.bought} />
+                <StatTile label={t('live.issued')} value={live.issued} />
+                <StatTile label={t('live.left')} value={live.left} />
+              </div>
+              <section className="gc-admin-shell__group">
+                <SectionHeading>{t('live.push')}</SectionHeading>
+                <div className="gc-admin-stats">
+                  <StatTile label={t('live.pushOptIns')} value={live.push_opt_ins} />
+                  <StatTile label={t('live.pushSends')} value={live.push_sends} />
+                  <StatTile label={t('live.pushDeliveries')} value={live.push_deliveries} />
+                  <StatTile label={t('live.pushFailures')} value={live.push_failures} />
+                </div>
+              </section>
+            </>
+          )}
+        </>
+      )}
     >
-      <Card>
-        <HallSwitch token={token} onLoggedOut={() => fail(new ApiError(401, null))} />
-      </Card>
-      {error && <Callout tone="danger">{t('common.error')}</Callout>}
-      {!live && !error && <Loading />}
       {live && (
         <>
-          {/* Seven readouts; the oldest wait in whole minutes, in the warning colour from N minutes on */}
-          <div className="gc-admin-stats">
-            <StatTile label={t('live.loggedIn')} value={live.logged_in} />
-            <StatTile label={t('live.active')} value={live.active} />
-            <StatTile label={t('live.waiting')} value={live.waiting} />
-            <StatTile
-              label={t('live.oldest')}
-              value={oldest == null ? '—' : t('live.minutes', { count: Math.floor(oldest / 60) })}
-              warn={oldest != null && oldest >= live.warn_minutes * 60 ? t('live.long') : undefined}
-            />
-            <StatTile label={t('live.bought')} value={live.bought} />
-            <StatTile label={t('live.issued')} value={live.issued} />
-            <StatTile label={t('live.left')} value={live.left} />
-          </div>
-          <Card>
-            <SectionHeading>{t('live.push')}</SectionHeading>
-            <div className="gc-admin-stats">
-              <StatTile label={t('live.pushOptIns')} value={live.push_opt_ins} />
-              <StatTile label={t('live.pushSends')} value={live.push_sends} />
-              <StatTile label={t('live.pushDeliveries')} value={live.push_deliveries} />
-              <StatTile label={t('live.pushFailures')} value={live.push_failures} />
-            </div>
-          </Card>
           <Card>
             <SectionHeading>{t('live.byType')}</SectionHeading>
             <DataTable

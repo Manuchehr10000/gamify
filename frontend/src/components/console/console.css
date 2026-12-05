@@ -700,42 +700,17 @@ html[data-theme="forum"] body {
 
 /* Admin pages (the light theme): the shared menu, tables that turn into cards on a phone, uploads, the stage plan */
 
-/* Admin shell: from 768px a 240px side menu; below it a top bar whose row of sections scrolls sideways. Only the menu scrolls sideways: the page column clips. */
-.gc-admin-shell { display: flex; flex-direction: column; min-height: 100dvh; width: 100%; color: var(--ink); }
-.gc-admin-shell__bar { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface); border-bottom: var(--border-w) solid var(--border); padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
-.gc-admin-shell__bar { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.gc-admin-shell__nav { flex: 1 1 0; min-width: 0; }
-/* «Администратор» and «Выйти»: fixed at the end of the top bar on a phone, at the foot of the side menu from 768px */
-.gc-admin-shell__account { display: flex; flex-direction: column; flex-shrink: 0; align-items: stretch; gap: var(--space-1); padding: var(--space-2) var(--space-4) var(--space-2) 0; }
-.gc-admin-shell__role { color: var(--ink-muted); white-space: nowrap; text-align: center; }
-.gc-admin-shell__nav-list { display: flex; gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-4); list-style: none; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; overscroll-behavior-x: contain; }
-.gc-admin-shell__nav-li { flex-shrink: 0; }
-.gc-admin-shell__nav-link { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding: 0 var(--space-3); border: var(--border-w) solid var(--surface); border-radius: var(--radius-0); color: var(--ink-muted); text-decoration: none; white-space: nowrap; }
-.gc-admin-shell__nav-link:focus-visible { outline-offset: -3px; }
-.gc-admin-shell__nav-icon { display: inline-flex; flex-shrink: 0; }
-@media (hover: hover) { .gc-admin-shell__nav-link:hover { color: var(--ink); background: var(--surface-raised); } }
-.gc-admin-shell__nav-link--active { color: var(--ink); background: var(--surface-raised); border-color: var(--border); box-shadow: inset 0 calc(-1 * var(--mark-w)) 0 var(--primary); }
-.gc-admin-shell__nav-link--active .gc-admin-shell__nav-icon { color: var(--primary-ink); }
-.gc-admin-shell__main { flex: 1 0 auto; min-width: 0; overflow-x: hidden; overflow-x: clip; padding-top: var(--space-6); padding-right: max(var(--space-4), env(safe-area-inset-right)); padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom)); padding-left: max(var(--space-4), env(safe-area-inset-left)); }
-.gc-admin-shell__col { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--admin-max); margin: 0 auto; min-width: 0; }
+/* Admin frame (piece 045): the royal band with the menu as pills that wrap, the title and its actions; the page on the
+   white band. Nothing scrolls sideways: the page clips */
+.gc-admin-shell__bar { margin-bottom: var(--space-2); }
+.gc-admin-shell__bar .gc-pills { row-gap: var(--space-2); }
+.gc-admin-shell__nav-link { gap: var(--space-2); min-height: var(--target); text-decoration: none; }
 .gc-admin-shell__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
-.gc-admin-shell__title { margin: 0; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.gc-admin-shell__head .gc-band__title { min-width: 0; overflow-wrap: anywhere; }
 .gc-admin-shell__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); max-width: 100%; }
 .gc-admin-shell__body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-@media (min-width: 768px) {
-  .gc-admin-shell { flex-direction: row; }
-  .gc-admin-shell__bar { position: sticky; top: 0; flex: 0 0 240px; width: 240px; height: 100dvh; border-bottom: 0; border-right: var(--border-w) solid var(--border); overflow-y: auto; }
-  .gc-admin-shell__nav-list { flex-direction: column; padding: var(--space-6) var(--space-3); overflow: visible; }
-  .gc-admin-shell__bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-  .gc-admin-shell__nav { flex: 1 0 auto; }
-  .gc-admin-shell__account { gap: var(--space-2); padding: var(--space-4) var(--space-3) var(--space-6); }
-  .gc-admin-shell__role { text-align: left; }
-  .gc-admin-shell__nav-link { white-space: normal; }
-  .gc-admin-shell__nav-link--active { box-shadow: inset var(--mark-w) 0 0 var(--primary); }
-  .gc-admin-shell__main { flex: 1 1 auto; padding-top: var(--space-8); padding-right: var(--space-8); padding-left: var(--space-8); }
-  .gc-admin-shell .gc-card { padding: var(--space-6); }
-}
-.gc-admin-shell .gc-button__text { white-space: normal; }
+.gc-admin-shell__group { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.gc-page--wide .gc-button__text { white-space: normal; }
 
 /* An upload form: the hint, the picker, the switch */
 .gc-admin-form { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; min-width: 0; }
@@ -773,7 +748,7 @@ html[data-theme="forum"] body {
   .gc-data-table__caption { display: block; }
   .gc-data-table__head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .gc-data-table__body { display: grid; gap: var(--space-2); }
-  .gc-data-table__tr { padding: var(--space-2) var(--space-3); background: var(--surface-raised); border: var(--border-w) solid var(--border); border-radius: var(--radius-0); }
+  .gc-data-table__tr { padding: var(--space-2) var(--space-3); background: var(--surface-raised); border: var(--border-w) solid var(--border); border-radius: 14px; }
   .gc-data-table__td, .gc-data-table__tr:last-child .gc-data-table__td { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); height: auto; padding: var(--space-1) 0; border-bottom: 1px solid var(--line); text-align: right; }
   .gc-data-table__td:last-child, .gc-data-table__tr:last-child .gc-data-table__td:last-child { border-bottom: 0; }
   .gc-data-table__td::before { content: attr(data-label); flex-shrink: 0; max-width: 50%; color: var(--ink-muted); font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; text-align: left; white-space: normal; }
@@ -795,26 +770,26 @@ html[data-theme="forum"] body {
 .gc-file-upload--busy .gc-file-upload__pick { cursor: progress; }
 .gc-file-upload--busy .gc-file-upload__btn { color: var(--ink-muted); }
 
-/* Stage schedule: now, the day's stages with the current one on an orange edge, the next-stage switch */
-.gc-stage-schedule { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); background: var(--surface); border: var(--border-w) solid var(--border); border-radius: var(--radius-0); box-shadow: var(--shadow-raised); color: var(--ink); }
-@media (min-width: 768px) { .gc-stage-schedule { padding: var(--space-6); } }
+/* Stage schedule (piece 045), on the royal band: now, the day's stages as the site's timeline down the left (a yellow
+   dot and time per stage, past dots dimmed, the current one filled), the next-stage switch */
+.gc-stage-schedule { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; color: var(--ink); }
 .gc-stage-schedule__now { display: flex; flex-direction: column; gap: var(--space-1); }
 .gc-stage-schedule__kicker { margin: 0; color: var(--ink-muted); }
 .gc-stage-schedule__current { margin: 0; color: var(--ink); font-size: 18px; line-height: 28px; overflow-wrap: anywhere; }
 .gc-stage-schedule--none .gc-stage-schedule__current, .gc-stage-schedule--before .gc-stage-schedule__current, .gc-stage-schedule--over .gc-stage-schedule__current { color: var(--ink-muted); }
-.gc-stage-schedule__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.gc-stage-schedule__row { display: grid; grid-template-columns: 16px 2ch minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); min-height: var(--target); padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--line); color: var(--ink-muted); }
-.gc-stage-schedule__icon { display: inline-flex; }
+.gc-stage-schedule__list { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.gc-stage-schedule__list::before { content: ""; position: absolute; left: 8px; top: 24px; bottom: 24px; width: 2px; background: var(--line); }
+.gc-stage-schedule__row { position: relative; display: grid; grid-template-columns: 18px 2ch minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-height: var(--target); padding: var(--space-1) 0; color: var(--ink-muted); }
 .gc-stage-schedule__num { text-align: right; }
 .gc-stage-schedule__name { min-width: 0; overflow-wrap: anywhere; }
-.gc-stage-schedule__time { white-space: nowrap; }
-.gc-stage-schedule__row--past .gc-stage-schedule__icon { color: var(--success-ink); }
-.gc-stage-schedule__row--current { color: var(--ink); font-weight: 600; background: var(--surface-raised); box-shadow: inset var(--mark-w) 0 0 var(--primary); }
-.gc-stage-schedule__row--current .gc-stage-schedule__icon, .gc-stage-schedule__row--current .gc-stage-schedule__num { color: var(--primary-ink); }
+.gc-stage-schedule__time { white-space: nowrap; color: var(--pill); font-family: var(--font-score); font-weight: 800; }
+[data-theme="forum-light"] .gc-stage-schedule__time { color: var(--primary-ink); }
+.gc-stage-schedule__row--past .gc-timeline__dot { background: var(--pill); opacity: 0.6; }
+.gc-stage-schedule__row--current { color: var(--ink); font-weight: 700; }
+.gc-stage-schedule__row--current .gc-timeline__dot { background: var(--pill); box-shadow: 0 0 0 4px rgba(254,208,70,0.3); }
 .gc-stage-schedule__row--next { color: var(--ink); }
-.gc-stage-schedule__row--next .gc-stage-schedule__icon { color: var(--ink-muted); }
 @media (max-width: 767.98px) {
-  .gc-stage-schedule__row { grid-template-columns: 16px 2ch minmax(0, 1fr); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+  .gc-stage-schedule__row { grid-template-columns: 18px 2ch minmax(0, 1fr); padding-top: var(--space-2); padding-bottom: var(--space-2); }
   .gc-stage-schedule__time { grid-column: 3; }
 }
 
@@ -994,9 +969,8 @@ html[data-theme="forum"] body {
    each QR in its own cut-out */
 @media print {
   html[data-theme], html[data-theme] body, .gc-band { background: none; }
-  .gc-admin-shell { display: block; min-height: 0; }
-  .gc-admin-shell__bar, .gc-admin-shell__head, .gc-button, .gc-no-print { display: none !important; }
-  .gc-admin-shell__main { padding: 0; overflow: visible; }
+  .gc-top-bar, .gc-admin-shell__bar, .gc-admin-shell__head, .gc-button, .gc-no-print { display: none !important; }
+  .gc-page--wide .gc-band { padding: 0; }
   .gc-card, .gc-stat-tile, .gc-stage-schedule { padding: 0; background: none; border: 0; box-shadow: none; }
   .gc-data-table__th { position: static; background: none; }
   .gc-qr-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }

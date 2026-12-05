@@ -16,6 +16,7 @@ FRONTEND = ROOT / "frontend" / "src"
 RU = json.loads((FRONTEND / "locales" / "ru.json").read_text("utf-8"))
 CSS = (FRONTEND / "components" / "console" / "console.css").read_text("utf-8")
 ADMIN = (FRONTEND / "components" / "console" / "admin.tsx").read_text("utf-8")
+UI = (FRONTEND / "components" / "console" / "ui.tsx").read_text("utf-8")
 PAGES = {name: (FRONTEND / "pages" / f"{name}.tsx").read_text("utf-8")
          for name in ("AdminLive", "AdminTasks", "AdminTasksQr", "AdminGuests")}
 
@@ -76,10 +77,11 @@ def test_the_oldest_wait_is_whole_minutes_amber_from_n_minutes():
     assert "live.warn_minutes * 60" in PAGES["AdminLive"]
 
 
-def test_from_768px_the_menu_is_a_side_menu():
-    wide = media("(min-width: 768px)")
-    assert "flex: 0 0 240px" in rule(wide, ".gc-admin-shell__bar")
-    assert "flex-direction: column" in rule(wide, ".gc-admin-shell__nav-list")
+def test_the_menu_is_a_row_of_pills_on_the_royal_band():
+    # Piece 045: the side menu became the site's pills, the current page yellow; they wrap on a phone
+    assert "gc-pill gc-admin-shell__nav-link" in ADMIN and "'gc-pill--active'" in ADMIN
+    assert 'className="gc-band gc-band--royal gc-admin-shell__top" data-theme="forum"' in ADMIN
+    assert "flex-wrap: wrap" in re.search(r"^\.gc-pills \{[^}]*\}", CSS, re.M).group(0)
     assert "gc-wood" not in ADMIN
 
 
@@ -113,8 +115,7 @@ def test_tapping_list_of_guests_needs_no_second_login(client):
 
 # Phone
 
-def test_on_a_phone_the_menu_is_a_top_bar_and_each_table_row_is_a_card():
-    assert "overflow-x: auto" in rule(CSS, ".gc-admin-shell__nav-list")
+def test_on_a_phone_each_table_row_is_a_card():
     narrow = media("(max-width: 767.98px)")
     assert "display: block" in rule(narrow, ".gc-data-table__table, .gc-data-table__body, .gc-data-table__tr, .gc-data-table__td")
     card = rule(narrow, ".gc-data-table__tr")
@@ -122,9 +123,9 @@ def test_on_a_phone_the_menu_is_a_top_bar_and_each_table_row_is_a_card():
     assert "content: attr(data-label)" in rule(narrow, ".gc-data-table__td::before")
 
 
-def test_at_320px_only_the_menu_scrolls_sideways():
-    main = rule(CSS, ".gc-admin-shell__main")
-    assert "overflow-x: clip" in main and "min-width: 0" in main
+def test_at_320px_nothing_scrolls_sideways():
+    page = rule(CSS, ".gc-page")
+    assert "overflow-x: clip" in page
     # Long words and numbers wrap in the cards rather than widening them
     assert "overflow-wrap: anywhere" in rule(CSS, ".gc-data-table__td")
     assert "white-space: normal" in rule(media("(max-width: 767.98px)"), ".gc-data-table__td.gc-num")
@@ -212,7 +213,7 @@ def test_freezing_and_unfreezing_ask_in_the_card(client, admin):  # noqa: F811
 
 def test_printing_shows_no_switches_no_menu_no_ground_and_one_card_per_cut_out():
     printed = media("print")
-    assert ".gc-admin-shell__bar, .gc-admin-shell__head, .gc-button, .gc-no-print { display: none !important; }" in printed
+    assert ".gc-top-bar, .gc-admin-shell__bar, .gc-admin-shell__head, .gc-button, .gc-no-print { display: none !important; }" in printed
     assert "background: none" in rule(printed, "html[data-theme], html[data-theme] body, .gc-band")
     qr = rule(printed, ".gc-qr-card")
     assert "break-inside: avoid" in qr and "box-shadow: none" in qr
@@ -243,8 +244,9 @@ def test_every_control_shows_a_thick_focus_ring():
 
 
 def test_the_browser_bar_is_light():
-    # The admin pages take the light theme (piece 27); only the royal theme darkens the browser bar
-    assert '<ConsoleTheme theme="light" />' in ADMIN
+    # The admin pages take the light theme (piece 27), through StaffPage (piece 045); only the royal theme darkens
+    # the browser bar
+    assert "<StaffPage role={t('staff.adminTitle')}" in ADMIN and '<Shell theme="light"' in UI
     assert "color-scheme: light" in rule(CSS, 'html[data-theme],\nhtml[data-theme] body')
     assert "color-scheme: dark" in rule(CSS, 'html[data-theme="forum"],\nhtml[data-theme="forum"] body')
 

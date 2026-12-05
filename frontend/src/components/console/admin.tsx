@@ -6,7 +6,7 @@ import { LogoutButton } from '../StaffLogin'
 import { hhmm, type Stage } from '../../feed'
 import type { IconName } from './icons'
 import { InlineConfirm } from './rewards'
-import { Button, Callout, ConsoleTheme, Icon, Spinner } from './ui'
+import { Band, Button, Callout, Icon, Spinner, StaffPage } from './ui'
 
 // Every admin page, in the menu's order
 const NAV: { to: string; label: string; icon: IconName }[] = [
@@ -16,50 +16,47 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/admin/tasks/qr', label: 'qrSheet.title', icon: 'qr' },
 ]
 
-// The admin page frame in the light theme: the menu (a side menu from 768px, a top bar that
-// scrolls sideways below it), one title with its actions, then the page. Printing leaves only the page content.
-// token and onLogout: the menu ends with «Администратор» and «Выйти», which signs this device out of every admin page
-export function AdminShell({ title, actions, children, token, onLogout }:
-  { title: string; actions?: ReactNode; children: ReactNode; token: string; onLogout: () => void }) {
+// The admin page frame in the site's layout: the top bar with «Администратор» and «Выйти» (which signs this device
+// out of every admin page), a royal band with the menu as pills, the title with its actions, and head (the page's
+// live numbers or stage timeline, drawn on royal), then the page on a white band. Printing leaves only the page content
+export function AdminShell({ title, actions, head, children, token, onLogout }: {
+  title: string; actions?: ReactNode; head?: ReactNode; children: ReactNode; token: string; onLogout: () => void
+}) {
   const { t } = useTranslation()
   const deletion = usePhotoDeletion().notice
   return (
-    <div className="gc-root gc-admin-shell">
-      <ConsoleTheme theme="light" />
-      <header className="gc-admin-shell__bar">
-        <nav className="gc-admin-shell__nav" aria-label={t('admin.nav')}>
-          <ul className="gc-admin-shell__nav-list">
-            {NAV.map((item) => (
-              <li key={item.to} className="gc-admin-shell__nav-li">
-                {/* end: the QR sheet is not also «Задания и этапы» */}
-                <NavLink
-                  to={item.to}
-                  end
-                  className={({ isActive }) => `gc-admin-shell__nav-link gc-label ${isActive ? 'gc-admin-shell__nav-link--active' : ''}`}
-                >
-                  <span className="gc-admin-shell__nav-icon"><Icon name={item.icon} size={20} /></span>
-                  <span>{t(item.label)}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="gc-admin-shell__account">
-          <span className="gc-admin-shell__role gc-caption">{t('staff.adminTitle')}</span>
-          <LogoutButton role="admin" token={token} onDone={onLogout} />
-        </div>
-      </header>
-      <main className="gc-admin-shell__main">
-        <div className="gc-admin-shell__col">
+    <StaffPage role={t('staff.adminTitle')} aside={<LogoutButton role="admin" token={token} onDone={onLogout} />} wide>
+      <section className="gc-band gc-band--royal gc-admin-shell__top" data-theme="forum">
+        <div className="gc-band__col">
+          <nav className="gc-admin-shell__bar" aria-label={t('admin.nav')}>
+            <ul className="gc-pills">
+              {NAV.map((item) => (
+                <li key={item.to}>
+                  {/* end: the QR sheet is not also «Задания и этапы» */}
+                  <NavLink
+                    to={item.to}
+                    end
+                    className={({ isActive }) => `gc-pill gc-admin-shell__nav-link ${isActive ? 'gc-pill--active' : ''}`}
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span>{t(item.label)}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <div className="gc-admin-shell__head">
-            <h1 className="gc-admin-shell__title gc-display-l">{title}</h1>
+            <h1 className="gc-band__title gc-heading">{title}</h1>
             {actions && <div className="gc-admin-shell__actions">{actions}</div>}
           </div>
           {deletion && <Callout tone="warning" icon="alert">{deletion}</Callout>}
-          <div className="gc-admin-shell__body">{children}</div>
+          {head}
         </div>
-      </main>
-    </div>
+      </section>
+      <Band tone="white">
+        <div className="gc-admin-shell__body">{children}</div>
+      </Band>
+    </StaffPage>
   )
 }
 
@@ -142,7 +139,7 @@ export function FileUpload({ accept, fileName, busy, onChange }:
 
 type Schedule = { state: 'none' | 'before' | 'running' | 'over'; current: number | null; stages: Stage[] }
 
-// Which stage runs now, the whole day's plan, and starting the next stage early after a yes asked in the card.
+// Which stage runs now, the whole day's plan as the site's timeline (a dot per stage, the current one filled), and starting the next stage early after a yes asked in the card.
 // asking: the question naming which stage ends and which starts, as the server said; null while nothing is asked
 export function StageSchedule({ schedule, busy, asking, onAsk, onCancel, onAdvance }: {
   schedule: Schedule | null; busy: boolean; asking: string | null
@@ -157,7 +154,6 @@ export function StageSchedule({ schedule, busy, asking, onAsk, onCancel, onAdvan
     if (state === 'before' || (state === 'running' && s.number > (schedule?.current ?? 0))) return 'next'
     return s.number === schedule?.current ? 'current' : 'past'
   }
-  const icon = { past: 'check', current: 'chevron-right', next: 'clock' } as const
   return (
     <section className={`gc-stage-schedule gc-stage-schedule--${state}`}>
       <div className="gc-stage-schedule__now">
@@ -172,7 +168,7 @@ export function StageSchedule({ schedule, busy, asking, onAsk, onCancel, onAdvan
         <ol className="gc-stage-schedule__list">
           {stages.map((s) => (
             <li key={s.number} className={`gc-stage-schedule__row gc-stage-schedule__row--${row(s)}`} aria-current={row(s) === 'current' ? 'step' : undefined}>
-              <span className="gc-stage-schedule__icon"><Icon name={icon[row(s)]} size={16} /></span>
+              <span className="gc-timeline__dot" aria-hidden />
               <span className="gc-stage-schedule__num gc-score-m gc-num">{s.number}</span>
               <span className="gc-stage-schedule__name">{s.name}</span>
               <span className="gc-stage-schedule__time gc-body-s gc-num">{`${hhmm(s.starts_at)}–${hhmm(s.ends_at)}`}</span>

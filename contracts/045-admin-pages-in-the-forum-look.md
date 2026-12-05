@@ -1,5 +1,6 @@
 # Contract: Admin pages in the forum look
-Status: ready
+Status: building
+Base: 6db7eb7c62
 Tracker: https://app.notion.com/p/42dc62b4be6081619a2bed75105467ad
 Head: 039-the-app-in-the-marketing-forum-design
 Approved: 2026-12-05 by Manu, go on chain 039-the-app-in-the-marketing-forum-design

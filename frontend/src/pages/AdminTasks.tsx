@@ -154,18 +154,22 @@ export function AdminTasks() {
           <Button variant="outline" icon="qr" block={false} to="/admin/tasks/qr">{t('tasksAdmin.qrLink')}</Button>
         </>
       )}
+      head={(
+        <div className="gc-admin-shell__group gc-no-print">
+          {error && <Callout tone="danger">{error}</Callout>}
+          <StageSchedule
+            schedule={schedule}
+            busy={busy}
+            asking={asking}
+            onAsk={askNext}
+            onCancel={() => setAsking(null)}
+            onAdvance={nextStage}
+          />
+        </div>
+      )}
     >
       {/* Printing this page gives the frozen top 10 only */}
       <div className="gc-admin-shell__body gc-no-print">
-        {error && <Callout tone="danger">{error}</Callout>}
-        <StageSchedule
-          schedule={schedule}
-          busy={busy}
-          asking={asking}
-          onAsk={askNext}
-          onCancel={() => setAsking(null)}
-          onAdvance={nextStage}
-        />
         <Card>
           <form onSubmit={check} className="gc-admin-form" aria-busy={busy || undefined}>
             <p className="gc-admin-note gc-body-s">{t('tasksAdmin.uploadHint')}</p>
