@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { api } from './api'
-import { setSkin } from './components/console/skin'
 
-// Every admin save moves the config version: a page showing what the admin sets reloads within 10 seconds. The answer
-// also names the event's skin, so every console screen switches its look in the same 10 seconds.
+// Every admin save moves the config version: a page showing what the admin sets reloads within 10 seconds
 const VERSION_POLL_MS = 10_000
 
 type Listener = (version: number) => void
@@ -15,9 +13,8 @@ let asking = false
 function check() {
   if (asking) return
   asking = true
-  api<{ version: number; skin: string }>('/api/version', { timeoutMs: 8000 })
-    .then(({ version, skin }) => {
-      setSkin(skin)
+  api<{ version: number }>('/api/version', { timeoutMs: 8000 })
+    .then(({ version }) => {
       listeners.forEach((l) => l(version))
     })
     .catch(() => {})
@@ -39,7 +36,7 @@ function listen(l: Listener) {
   }
 }
 
-// onChange: what the page reloads when an admin saves; without it the page only follows the skin
+// onChange: what the page reloads when an admin saves
 export function useConfigVersion(onChange?: () => void) {
   const callback = useRef(onChange)
   useEffect(() => {

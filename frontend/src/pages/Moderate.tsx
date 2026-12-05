@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, api, blob, tokens } from '../api'
 import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { HallSwitch, StatTile } from '../components/console/staff'
-import { Amount, Button, Callout, Checkbox, Loading, MessageCard, Screen, Spinner, Stripe } from '../components/console/ui'
+import { Amount, Button, Callout, Checkbox, Loading, MessageCard, Screen, Spinner } from '../components/console/ui'
 import { hhmm } from '../feed'
 
 type Item = { id: number; task: string; points: number; guest: string; text: string; photo: boolean; created_at: string }
@@ -69,7 +69,6 @@ export function Moderate() {
         <h1 className="gc-moderate-head__name gc-display-m">{queue?.moderator ?? t('staff.moderatorTitle')}</h1>
         <Checkbox checked={top20} onChange={setTop20}>{t('moderate.top20')}</Checkbox>
         <LogoutButton role="moderator" token={token} onDone={() => setToken(null)} />
-        <Stripe className="gc-moderate-head__stripe" />
       </header>
       {queue && (
         <div className="gc-moderate-stats">
@@ -141,7 +140,7 @@ function ItemCard({ item, token, onDecided, onLoggedOut }:
       {item.photo && (
         <button
           type="button"
-          className="gc-photo-frame gc-crt cursor-zoom-in bg-transparent"
+          className="gc-photo-frame cursor-zoom-in bg-transparent"
           aria-busy={!photo || undefined}
           aria-label={t('moderate.openPhoto')}
           onClick={() => setFull(true)}

@@ -76,11 +76,11 @@ def test_the_oldest_wait_is_whole_minutes_amber_from_n_minutes():
     assert "live.warn_minutes * 60" in PAGES["AdminLive"]
 
 
-def test_from_768px_the_menu_is_a_side_menu_with_woodgrain_trim():
+def test_from_768px_the_menu_is_a_side_menu():
     wide = media("(min-width: 768px)")
     assert "flex: 0 0 240px" in rule(wide, ".gc-admin-shell__bar")
     assert "flex-direction: column" in rule(wide, ".gc-admin-shell__nav-list")
-    assert 'className="gc-admin-shell__trim gc-wood"' in ADMIN
+    assert "gc-wood" not in ADMIN
 
 
 # The menu
@@ -213,7 +213,7 @@ def test_freezing_and_unfreezing_ask_in_the_card(client, admin):  # noqa: F811
 def test_printing_shows_no_switches_no_menu_no_ground_and_one_card_per_cut_out():
     printed = media("print")
     assert ".gc-admin-shell__bar, .gc-admin-shell__head, .gc-button, .gc-no-print { display: none !important; }" in printed
-    assert "background: none" in rule(printed, "html[data-theme], html[data-theme] body, .gc-ribs")
+    assert "background: none" in rule(printed, "html[data-theme], html[data-theme] body, .gc-band")
     qr = rule(printed, ".gc-qr-card")
     assert "break-inside: avoid" in qr and "box-shadow: none" in qr
     # The QR sheet: only the cards; its hint is not printed
@@ -243,17 +243,16 @@ def test_every_control_shows_a_thick_focus_ring():
 
 
 def test_the_browser_bar_is_light():
-    # In every skin the admin pages take its light theme (piece 27)
+    # The admin pages take the light theme (piece 27); only the royal theme darkens the browser bar
     assert '<ConsoleTheme theme="light" />' in ADMIN
     assert "color-scheme: light" in rule(CSS, 'html[data-theme],\nhtml[data-theme] body')
-    dark = re.search(r"html:is\(([^)]*)\) body \{\s*color-scheme: dark;", CSS).group(1)
-    assert not any(t in dark for t in ("label", "parchment", "station", "suzani"))
+    assert "color-scheme: dark" in rule(CSS, 'html[data-theme="forum"],\nhtml[data-theme="forum"] body')
 
 
-# lucide-react is gone
+# Icons are lucide-react's line icons (piece 040), adopted by the head's Reuse block
 
-def test_no_screen_uses_lucide_react_and_it_left_the_packages():
-    sources = "".join(p.read_text("utf-8") for p in FRONTEND.rglob("*.ts*"))
-    assert "from 'lucide-react'" not in sources
-    assert "lucide-react" not in (ROOT / "frontend" / "package.json").read_text("utf-8")
-    assert "lucide-react" not in json.loads((ROOT / "ship.json").read_text("utf-8"))["stack"]["node"]
+def test_icons_are_lucide_line_icons_in_the_packages():
+    icons = (FRONTEND / "components" / "console" / "icons.ts").read_text("utf-8")
+    assert "from 'lucide-react'" in icons
+    assert "lucide-react" in json.loads((ROOT / "frontend" / "package.json").read_text("utf-8"))["dependencies"]
+    assert "lucide-react" in json.loads((ROOT / "ship.json").read_text("utf-8"))["stack"]["node"]

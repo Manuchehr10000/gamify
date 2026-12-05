@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom'
 import { usePhotoDeletion } from '../../admin'
 import { LogoutButton } from '../StaffLogin'
 import { hhmm, type Stage } from '../../feed'
-import type { IconName } from './glyphs'
+import type { IconName } from './icons'
 import { InlineConfirm } from './rewards'
 import { Button, Callout, ConsoleTheme, Icon, Spinner } from './ui'
 
@@ -16,7 +16,7 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/admin/tasks/qr', label: 'qrSheet.title', icon: 'qr' },
 ]
 
-// The admin page frame in the skin's light theme: the menu (a side menu with woodgrain trim from 768px, a top bar that
+// The admin page frame in the light theme: the menu (a side menu from 768px, a top bar that
 // scrolls sideways below it), one title with its actions, then the page. Printing leaves only the page content.
 // token and onLogout: the menu ends with «Администратор» and «Выйти», which signs this device out of every admin page
 export function AdminShell({ title, actions, children, token, onLogout }:
@@ -24,10 +24,9 @@ export function AdminShell({ title, actions, children, token, onLogout }:
   const { t } = useTranslation()
   const deletion = usePhotoDeletion().notice
   return (
-    <div className="gc-root gc-admin-shell gc-ribs">
+    <div className="gc-root gc-admin-shell">
       <ConsoleTheme theme="light" />
       <header className="gc-admin-shell__bar">
-        <div className="gc-admin-shell__trim gc-wood" aria-hidden />
         <nav className="gc-admin-shell__nav" aria-label={t('admin.nav')}>
           <ul className="gc-admin-shell__nav-list">
             {NAV.map((item) => (

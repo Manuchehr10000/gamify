@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { api, tokens } from '../../api'
 import { hhmm, multiplierMark, type Award, type Feed, type Stage, type Task } from '../../feed'
 import type { FeedPush } from '../../push'
-import { splitNumber, typeIcon, type IconName } from './glyphs'
+import { splitNumber, typeIcon, type IconName } from './icons'
 import { InlineConfirm } from './rewards'
-import { Amount, Button, Callout, Icon, Stripe } from './ui'
+import { Amount, Button, Callout, Icon } from './ui'
 
 // The top of the feed: the level and how far the next one is, the points and coins; it opens the profile
 export function Wallet({ feed }: { feed: Feed }) {
@@ -19,7 +19,7 @@ export function Wallet({ feed }: { feed: Feed }) {
           {feed.to_next !== null && <span className="gc-wallet__hint gc-body-s">{t('feed.toNext', { count: feed.to_next })}</span>}
         </span>
       )}
-      <span className="gc-wallet__totals gc-crt">
+      <span className="gc-wallet__totals">
         <Amount kind="points" count={feed.points} />
         <Amount kind="coins" count={feed.coins} />
       </span>
@@ -154,9 +154,8 @@ export function StageBanner({ stage, onClose }: { stage: Stage; onClose: () => v
   const mark = multiplierMark(stage)
   return (
     <div className="gc-stage-banner" role="status">
-      <Stripe />
       <div className="gc-stage-banner__row">
-        <span className="gc-stage-banner__num gc-crt gc-glow gc-score-m gc-num" aria-hidden>{stage.number}</span>
+        <span className="gc-stage-banner__num gc-score-m gc-num" aria-hidden>{stage.number}</span>
         <div className="gc-stage-banner__body">
           <p className="gc-stage-banner__title gc-body-l">{t(mark ? 'feed.newStageMultiplier' : 'feed.newStage', { name: stage.name, mark })}</p>
           {stage.message && <p className="gc-stage-banner__message gc-body-s">{stage.message}</p>}
@@ -181,9 +180,8 @@ export function PushBanner({ push, onClose }: { push: FeedPush; onClose: () => v
   )
   return (
     <div className="gc-stage-banner" role="status">
-      <Stripe />
       <div className="gc-stage-banner__row">
-        <span className="gc-stage-banner__num gc-crt gc-glow" aria-hidden><Icon name={push.url === '/app' ? 'sparkle' : 'quiz'} size={24} /></span>
+        <span className="gc-stage-banner__num" aria-hidden><Icon name={push.url === '/app' ? 'sparkle' : 'quiz'} size={24} /></span>
         {push.url === '/app' ? body : <Link to={push.url} className="gc-push-banner__link" onClick={onClose}>{body}</Link>}
         <button type="button" onClick={onClose} aria-label={t('feed.close')} className="gc-stage-banner__close">
           <Icon name="x" size={20} />
@@ -217,9 +215,8 @@ export function HomeScreenGuide({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   return (
     <div className="gc-stage-banner" role="note">
-      <Stripe />
       <div className="gc-stage-banner__row">
-        <span className="gc-stage-banner__num gc-crt gc-glow" aria-hidden><Icon name="plus" size={24} /></span>
+        <span className="gc-stage-banner__num" aria-hidden><Icon name="plus" size={24} /></span>
         <div className="gc-stage-banner__body">
           <p className="gc-stage-banner__title gc-body-l">{t('push.guideTitle')}</p>
           <ol className="gc-push-guide__steps gc-body-s">
@@ -257,10 +254,10 @@ export function ResultCard({ award }: { award: Award | null }) {
   const { tone, icon, title } = look[result]
   return (
     <div className={`gc-result-card gc-result-card--${tone}`} role="status">
-      <span className="gc-result-card__icon gc-crt"><Icon name={icon} size={48} /></span>
+      <span className="gc-result-card__icon"><Icon name={icon} size={48} /></span>
       {title && <p className="gc-result-card__title gc-display-m">{title}</p>}
       {award && result === 'awarded' && (
-        <div className="gc-result-card__amounts gc-crt">
+        <div className="gc-result-card__amounts">
           <Amount kind="points" count={award.task.points} size="xl" signed />
           <Amount kind="coins" count={award.task.coins} size="l" signed />
         </div>
@@ -289,10 +286,6 @@ export function LevelUp({ title, icon, onClose }: { title: string; icon?: IconNa
       aria-labelledby="level-up-title"
       className={`gc-root gc-level-up gc-level-up--${icon ? 'badge' : 'level'}`}
     >
-      <div className="gc-level-up__trim gc-level-up__trim--top">
-        <div className="gc-level-up__wood gc-wood" />
-        <Stripe />
-      </div>
       <div className="gc-level-up__body">
         <div className="gc-level-up__moment">
           <span className="gc-level-up__tile"><Icon name={icon ?? 'award'} size={72} /></span>
@@ -301,10 +294,6 @@ export function LevelUp({ title, icon, onClose }: { title: string; icon?: IconNa
         <button type="button" onClick={onClose} autoFocus className="gc-button gc-button--primary gc-label gc-level-up__close">
           {t('level.close')}
         </button>
-      </div>
-      <div className="gc-level-up__trim gc-level-up__trim--bottom">
-        <Stripe />
-        <div className="gc-level-up__wood gc-wood" />
       </div>
     </div>
   )

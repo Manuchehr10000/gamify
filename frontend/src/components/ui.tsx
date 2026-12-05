@@ -1,15 +1,16 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 
+// The settings page's form parts, in the Marketing Forum look: pills, white cards with 20px corners, a royal focus ring
 export function Button({ className = '', variant = 'primary', ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'outline' | 'danger' }) {
   const look = {
-    primary: 'bg-emerald-600 text-white hover:bg-emerald-700',
-    outline: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
-    danger: 'bg-red-600 text-white hover:bg-red-700',
+    primary: 'bg-[#fed046] text-[#14158a] hover:bg-[#f0bc1f]',
+    outline: 'border-2 border-[#1e20b6] bg-transparent text-[#1e20b6] hover:bg-[#eef0fb]',
+    danger: 'bg-[#c02a1a] text-white hover:bg-[#a32214]',
   }[variant]
   return (
     <button
-      className={`inline-flex h-12 items-center justify-center rounded-xl px-5 text-base font-medium transition disabled:opacity-50 ${look} ${className}`}
+      className={`inline-flex h-12 items-center justify-center rounded-full px-6 text-base font-semibold transition disabled:opacity-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1e20b6] ${look} ${className}`}
       {...props}
     />
   )
@@ -18,12 +19,12 @@ export function Button({ className = '', variant = 'primary', ...props }:
 export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
-      className={`h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 ${className}`}
+      className={`h-12 w-full rounded-xl border border-[#7a7eb0] bg-white px-4 text-base text-[#121436] outline-none focus:border-[#1e20b6] focus:ring-2 focus:ring-[#1e20b6]/25 ${className}`}
       {...props}
     />
   )
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>
+  return <div className={`rounded-[20px] bg-white p-6 text-[#121436] ${className}`}>{children}</div>
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { condition, type HeldBadge, type ShelfBadge } from '../../badges'
-import { badgeIcon, splitNumber } from './glyphs'
+import { badgeIcon, splitNumber } from './icons'
 import { Amount, Button, Icon } from './ui'
 
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
@@ -20,8 +20,8 @@ export function CountdownTimer({ seconds }: { seconds: number }) {
         <Icon name={low ? 'alert' : 'timer'} size={16} />
         <span>{low ? t('quiz.lowTime') : word.trim()}</span>
       </p>
-      <div className="gc-countdown-timer__screen gc-crt">
-        <span className="gc-countdown-timer__time gc-score-xl gc-num gc-glow" aria-hidden>{time}</span>
+      <div className="gc-countdown-timer__screen">
+        <span className="gc-countdown-timer__time gc-score-xl gc-num" aria-hidden>{time}</span>
       </div>
     </div>
   )

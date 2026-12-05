@@ -13,8 +13,8 @@ async function keepApp() {
   await cache.addAll(files)
 }
 
-// The skin's fonts are named in its own stylesheet, which the page loads for the event's skin only: the page names
-// it here (src/components/console/skin.ts) and this keeps it with its fonts, so the titles, numbers and text keep
+// The app's fonts are named in their own stylesheet, which the page loads before its first paint: the page names it
+// here (src/components/console/fonts.ts) and this keeps it with its fonts, so the titles, numbers and text keep
 // their faces with the network off even when the first visit fetched them before this worker existed
 async function keepFonts(sheets) {
   const cache = await caches.open(CACHE)

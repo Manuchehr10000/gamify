@@ -1,19 +1,19 @@
 import { useLayoutEffect, type MouseEventHandler, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { useConfigVersion } from '../../version'
-import { glyph, splitNumber, type IconName } from './glyphs'
-import { THEMES, useSkin, useSkinFonts, type Shade } from './skin'
+import { useKeptFonts } from './fonts'
+import { ICONS, splitNumber, type IconName } from './icons'
 import './console.css'
 
-// A pixel icon in currentColor, always beside a word; alone it needs a label
+// Guests and the hall are on the royal theme, staff and admins on the light one
+type Shade = 'dark' | 'light'
+const THEMES: Record<Shade, string> = { dark: 'forum', light: 'forum-light' }
+
+// A line icon in currentColor, always beside a word; alone it needs a label
 export function Icon({ name, size = 24, label }: { name: IconName; size?: number; label?: string }) {
+  const Glyph = ICONS[name]
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true, focusable: false }
-  return (
-    <svg className="gc-icon" width={size} height={size} viewBox="0 0 12 12" fill="currentColor" shapeRendering="crispEdges" {...a11y}>
-      {glyph(name).map(([x, y, w]) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={1} />)}
-    </svg>
-  )
+  return <Glyph className="gc-icon" size={size} strokeWidth={2} {...a11y} />
 }
 
 // Eight blocks lighting up clockwise in hard steps; with reduced motion they hold a still trail
@@ -36,16 +36,13 @@ export function Spinner({ size = 20, label }: { size?: number; label?: string })
 
 const THEME_COLOR = 'meta[name="theme-color"]'
 
-// Puts the page in the event skin's look while a console screen is open: the skin's dark or light theme on <html>
-// (so the ground shows past the page's ends), the browser bar in the ground's colour (dark for guests and the hall,
-// light for staff), the pixel tab icon and content drawn up to the notch (the screen pads itself clear of it).
-// It follows the skin the version poll reports, and loads only that skin's faces. Everything goes back on leaving,
-// so other screens keep their look.
+// Puts the page in the forum look while a console screen is open: the royal or light theme on <html> (so the ground
+// shows past the page's ends), the browser bar in the ground's colour (royal for guests and the hall, light for
+// staff), the app's tab icon and content drawn up to the notch (the screen pads itself clear of it). Everything goes
+// back on leaving.
 function useConsoleShell(shade: Shade) {
-  const skin = useSkin()
-  const theme = THEMES[skin][shade]
-  useConfigVersion()
-  useSkinFonts(skin)
+  const theme = THEMES[shade]
+  useKeptFonts()
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = theme
@@ -94,14 +91,42 @@ export function Shell({ theme, className, children }: { theme: Shade; className:
 export function Screen({ children, theme = 'dark', wide, center }:
   { children: ReactNode; theme?: Shade; wide?: boolean; center?: boolean }) {
   return (
-    <Shell theme={theme} className={`gc-screen gc-ribs ${wide ? 'gc-screen--wide' : ''} ${center ? 'gc-screen--center' : ''}`}>
+    <Shell theme={theme} className={`gc-screen ${wide ? 'gc-screen--wide' : ''} ${center ? 'gc-screen--center' : ''}`}>
       <div className="gc-screen__col">{children}</div>
     </Shell>
   )
 }
 
-export function Stripe({ className = '' }: { className?: string }) {
-  return <div className={`gc-stripe ${className}`} aria-hidden><i /><i /><i /></div>
+// The site's royal top bar: the wordmark (the mountain logo once TAG's file is in the app), and on the right the
+// guest's wallet or the staff member's role and «Выйти»
+export function TopBar({ children }: { children?: ReactNode }) {
+  return (
+    <header className="gc-top-bar" data-theme="forum">
+      <span className="gc-top-bar__mark gc-heading">MARKETING FORUM</span>
+      {children && <div className="gc-top-bar__aside">{children}</div>}
+    </header>
+  )
+}
+
+// One of the site's bands: royal, white or pale blue, opening with a small-caps eyebrow, a heading and muted lead
+// text. A royal band is on the royal theme, the others on the light one, whatever the page around them.
+export function Band({ tone, eyebrow, title, lead, children, className = '' }: {
+  tone: 'royal' | 'white' | 'pale'; eyebrow?: string; title?: string; lead?: ReactNode; children?: ReactNode; className?: string
+}) {
+  return (
+    <section className={`gc-band gc-band--${tone} ${className}`} data-theme={tone === 'royal' ? 'forum' : 'forum-light'}>
+      <div className="gc-band__col">
+        {(eyebrow || title || lead) && (
+          <div className="gc-band__head">
+            {eyebrow && <p className="gc-eyebrow">{eyebrow}</p>}
+            {title && <h2 className="gc-band__title gc-heading">{title}</h2>}
+            {lead && <p className="gc-band__lead gc-body-l">{lead}</p>}
+          </div>
+        )}
+        {children}
+      </div>
+    </section>
+  )
 }
 
 // aside: a small element right of the title, such as the market's coin balance
@@ -122,7 +147,6 @@ export function PageHeader({ title, back, aside }: { title: string; back?: { to:
       ) : (
         <h1 className="gc-page-header__title gc-display-l">{title}</h1>
       )}
-      <Stripe className="gc-page-header__stripe" />
     </header>
   )
 }
@@ -199,7 +223,7 @@ export function Callout({ tone, icon, children, action }: { tone: Tone; icon?: I
 export function MessageCard({ title, icon, action }: { title: string; icon?: IconName; action?: ReactNode }) {
   return (
     <div className="gc-message-card">
-      {icon && <span className="gc-message-card__icon gc-crt"><Icon name={icon} size={48} /></span>}
+      {icon && <span className="gc-message-card__icon"><Icon name={icon} size={48} /></span>}
       <p className="gc-message-card__title gc-body-l">{title}</p>
       {action && <div className="gc-message-card__action">{action}</div>}
     </div>
@@ -219,7 +243,7 @@ const NUM_CLASS = { s: 'gc-score-s', m: 'gc-score-m', l: 'gc-score-l', xl: 'gc-s
 const WORD_CLASS = { s: 'gc-body-s', m: 'gc-label', l: 'gc-body-l', xl: 'gc-body-l' }
 const STAR_SIZE = { s: 16, m: 20, l: 32, xl: 48 }
 
-// Points (star, blue) or coins (coin, gold): the number in the pixel face, the word from the language file.
+// Points (star) or coins (coin, yellow): the number in the number face (Unbounded), the word from the language file.
 // Below zero (coins spent, or a balance a rejection took under zero) it reads with one true minus: «−30 монет»;
 // alarm turns a negative amount red (the profile's balance)
 export function Amount({ kind, count, size = 'm', signed = false, alarm = false }: {

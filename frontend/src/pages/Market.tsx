@@ -75,7 +75,7 @@ export function Market() {
       <PageHeader
         title={t('market.title')}
         back={{ to: '/app', label: t('feed.toFeed') }}
-        aside={<span className="gc-crt gc-market-balance"><Amount kind="coins" count={market.coins} /></span>}
+        aside={<span className="gc-market-balance"><Amount kind="coins" count={market.coins} /></span>}
       />
       {!market.open && (
         <Callout tone="locked">

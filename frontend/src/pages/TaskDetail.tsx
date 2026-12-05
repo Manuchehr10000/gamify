@@ -186,7 +186,7 @@ function Submit({ task }: { task: Task }) {
       )}
       {/* The frame appears once a photo is picked: «Загрузка…» while it is prepared, then the photo */}
       {(preparing || preview) && (
-        <div className="gc-photo-frame gc-crt" aria-busy={preparing || undefined}>
+        <div className="gc-photo-frame" aria-busy={preparing || undefined}>
           {preparing
             ? <Spinner size={32} label={t('common.loading')} />
             : <img src={preview} alt={t('submit.previewAlt')} className="gc-photo-frame__img" />}

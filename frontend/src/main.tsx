@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
-import { skinReady } from './components/console/skin'
+import { fontsReady } from './components/console/fonts'
 import './i18n'
 import './index.css'
 import { takeLoginFromAddress } from './push'
@@ -11,8 +11,8 @@ import { resumeUploads } from './uploads'
 // The Home Screen app's first opening: the login came in the address
 takeLoginFromAddress()
 
-// The first paint is already in the event's skin
-skinReady().then(() => createRoot(document.getElementById('root')!).render(
+// The first paint is already in the app's faces
+fontsReady().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <App />

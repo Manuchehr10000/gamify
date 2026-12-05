@@ -141,10 +141,10 @@ function Result({ quiz, timeUp }: { quiz: QuizState; timeUp: boolean }) {
   return (
     <>
       <div className="gc-result-card gc-result-card--win" role="status">
-        <span className="gc-result-card__icon gc-crt"><Icon name={timeUp ? 'clock' : quiz.poll ? 'check' : 'trophy'} size={48} /></span>
+        <span className="gc-result-card__icon"><Icon name={timeUp ? 'clock' : quiz.poll ? 'check' : 'trophy'} size={48} /></span>
         {timeUp && <p className="gc-result-card__title gc-display-m">{t('quiz.timeUp')}</p>}
         {quiz.poll && <p className="gc-result-card__title gc-display-m">{t('quiz.pollResult')}</p>}
-        <p className="gc-result-card__score gc-score-m gc-num gc-crt gc-glow">
+        <p className="gc-result-card__score gc-score-m gc-num">
           {quiz.poll ? t('quiz.pollAward', amounts) : t('quiz.result', { correct: r.correct, total: r.total, ...amounts })}
           {r.speed !== null && t('quiz.speed', { n: r.speed })}
         </p>

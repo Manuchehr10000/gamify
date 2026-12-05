@@ -80,7 +80,7 @@ export function Profile() {
       <Card className="gc-profile-head">
         {profile.level && <p className="gc-profile-head__level gc-display-m">{profile.level}</p>}
         {profile.to_next !== null && <p className="gc-profile-head__hint gc-body-s">{t('feed.toNext', { count: profile.to_next })}</p>}
-        <p className="gc-profile-head__totals gc-crt">
+        <p className="gc-profile-head__totals">
           <Amount kind="points" count={profile.points} />
           <Amount kind="coins" count={profile.coins} alarm />
         </p>

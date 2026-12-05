@@ -7,8 +7,7 @@ import type { TFunction } from 'i18next'
 import { confirmed, usePhotoDeletion } from '../admin'
 import { api, ApiError, download, tokens } from '../api'
 import { LogoutButton, StaffLogin } from '../components/StaffLogin'
-import { THEMES, usePreviewFonts, type Skin } from '../components/console/skin'
-import { Card as ConsoleCard, Stripe } from '../components/console/ui'
+import { Band, ConsoleTheme, TopBar } from '../components/console/ui'
 import { Button, Card, Input } from '../components/ui'
 
 const API_URL = import.meta.env.VITE_API_URL ?? ''
@@ -32,11 +31,10 @@ type Field = {
 }
 type Row = { id: number; version: number; values: Record<string, Value>; extra: Record<string, Value> }
 type List = { fields: Field[]; rows: Row[] }
-// text: a text setting's value (min and max are then its length); null for a number. choices: the ids a choice
-// setting (the skin) takes
+// text: a text setting's value (min and max are then its length); null for a number
 type Setting = {
   key: string; value: number; min: number; max: number; effect: Field['effect']; integer: boolean; text: string | null
-  choices: string[] | null; version: number
+  version: number
 }
 // The push switch and texts show on the «Push» tab, not with the other settings
 const isPush = (key: string) => key.startsWith('push_')
@@ -104,35 +102,31 @@ function SettingsPage({ token, tab, setTab, loggedOut }:
   const { notice: deletion, locked: dateLocked } = usePhotoDeletion()
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-8 text-slate-900">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold">{t('settingsAdmin.title')}</h1>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-600">{t('staff.adminTitle')}</span>
-            <LogoutButton role="admin" token={token} onDone={loggedOut} />
-          </div>
-        </div>
-        {deletion && (
-          <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{deletion}</p>
-        )}
-        <nav className="flex flex-wrap gap-2">
-          {TABS.map((k) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${tab === k ? 'bg-emerald-600 text-white' : 'bg-white ring-1 ring-slate-200 hover:bg-slate-100'}`}
-            >
-              {t(`settingsAdmin.tabs.${k}`)}
-            </button>
-          ))}
-        </nav>
-        {tab === 'settings' && <Settings token={token} loggedOut={loggedOut} dateLocked={dateLocked} />}
-        {tab === 'push' && <PushSettings token={token} loggedOut={loggedOut} />}
-        {tab === 'log' && <Log token={token} loggedOut={loggedOut} />}
-        {tab !== 'settings' && tab !== 'log' && tab !== 'push' && <ListTab key={tab} kind={tab} token={token} loggedOut={loggedOut} />}
-      </div>
-    </main>
+    <div className="gc-root min-h-dvh">
+      <ConsoleTheme theme="light" />
+      <TopBar>
+        <span className="gc-top-bar__role gc-body-s">{t('staff.adminTitle')}</span>
+        <LogoutButton role="admin" token={token} onDone={loggedOut} />
+      </TopBar>
+      <main>
+        <Band tone="pale" eyebrow={t('staff.adminTitle')} title={t('settingsAdmin.title')}>
+          {deletion && (
+            <p role="status" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{deletion}</p>
+          )}
+          <nav className="gc-pills" role="tablist" aria-label={t('settingsAdmin.title')}>
+            {TABS.map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="gc-pill">
+                {t(`settingsAdmin.tabs.${k}`)}
+              </button>
+            ))}
+          </nav>
+          {tab === 'settings' && <Settings token={token} loggedOut={loggedOut} dateLocked={dateLocked} />}
+          {tab === 'push' && <PushSettings token={token} loggedOut={loggedOut} />}
+          {tab === 'log' && <Log token={token} loggedOut={loggedOut} />}
+          {tab !== 'settings' && tab !== 'log' && tab !== 'push' && <ListTab key={tab} kind={tab} token={token} loggedOut={loggedOut} />}
+        </Band>
+      </main>
+    </div>
   )
 }
 
@@ -235,12 +229,12 @@ function ListTab({ kind, token, loggedOut }: TabProps & { kind: Kind }) {
                       {kind === 'push' && (
                         <>
                           <span className="mr-3 text-xs text-slate-500">{t('settingsAdmin.push.counts', row.extra)}</span>
-                          <button className="mr-3 font-medium text-emerald-700 hover:underline" onClick={() => sendNow(row)}>
+                          <button className="mr-3 font-medium text-[#1e20b6] hover:underline" onClick={() => sendNow(row)}>
                             {t('settingsAdmin.push.sendNow')}
                           </button>
                         </>
                       )}
-                      <button className="font-medium text-emerald-700 hover:underline" onClick={() => setEditing(row)}>
+                      <button className="font-medium text-[#1e20b6] hover:underline" onClick={() => setEditing(row)}>
                         {t('settingsAdmin.edit')}
                       </button>
                       <button className="ml-3 font-medium text-red-600 hover:underline" onClick={() => remove(row)}>
@@ -492,7 +486,7 @@ function Settings({ token, loggedOut, dateLocked }: TabProps & { dateLocked: boo
   async function save(s: Setting) {
     setError('')
     setSaved('')
-    // A text setting here is a date (YYYY-MM-DD) or blank, or the skin's id; the server checks it
+    // A text setting here is a date (YYYY-MM-DD) or blank; the server checks it
     let value: string | number = drafts[s.key] ?? ''
     if (s.text === null) {
       const n = Number(value.replace(',', '.'))
@@ -525,16 +519,8 @@ function Settings({ token, loggedOut, dateLocked }: TabProps & { dateLocked: boo
         return (
         <div key={s.key} className="flex flex-col gap-1 border-b border-slate-100 pb-4 last:border-0 last:pb-0">
           <span className="text-sm font-medium">{label(s.key)}</span>
-          {s.choices && (
-            <SkinChoice
-              name={s.key}
-              choices={s.choices as Skin[]}
-              value={drafts[s.key] ?? ''}
-              onChange={(v) => setDrafts((d) => ({ ...d, [s.key]: v }))}
-            />
-          )}
           <div className="flex items-center gap-3">
-            {!s.choices && <Input
+            <Input
               type={s.text === null ? 'number' : 'date'}
               className="max-w-40"
               min={s.text === null ? s.min : undefined}
@@ -543,20 +529,18 @@ function Settings({ token, loggedOut, dateLocked }: TabProps & { dateLocked: boo
               value={drafts[s.key] ?? ''}
               onChange={(e) => setDrafts((d) => ({ ...d, [s.key]: e.target.value }))}
               disabled={locked}
-            />}
+            />
             <Button variant="outline" onClick={() => save(s)} disabled={locked || drafts[s.key] === draft(s)}>
               {t('settingsAdmin.save')}
             </Button>
-            {saved === s.key && <span className="text-sm text-emerald-700">{t('settingsAdmin.saved')}</span>}
+            {saved === s.key && <span className="text-sm text-[#1e20b6]">{t('settingsAdmin.saved')}</span>}
           </div>
           <span className="text-xs text-slate-500">
             {locked
               ? t('settingsAdmin.errors.photo_date_locked')
-              : s.choices
-                ? t(`settingsAdmin.effect.${s.effect}`)
-                : s.text === null
-                  ? `${s.min}–${s.max} · ${t(`settingsAdmin.effect.${s.effect}`)}`
-                  : `${t('settingsAdmin.dateBlank')} · ${t(`settingsAdmin.effect.${s.effect}`)}`}
+              : s.text === null
+                ? `${s.min}–${s.max} · ${t(`settingsAdmin.effect.${s.effect}`)}`
+                : `${t('settingsAdmin.dateBlank')} · ${t(`settingsAdmin.effect.${s.effect}`)}`}
           </span>
         </div>
         )
@@ -623,7 +607,7 @@ function PushSettings({ token, loggedOut }: TabProps) {
               <Button variant="outline" onClick={() => save(s, drafts[s.key] ?? '')} disabled={drafts[s.key] === s.text}>
                 {t('settingsAdmin.save')}
               </Button>
-              {saved === s.key && <span className="text-sm text-emerald-700">{t('settingsAdmin.saved')}</span>}
+              {saved === s.key && <span className="text-sm text-[#1e20b6]">{t('settingsAdmin.saved')}</span>}
             </div>
             <span className="text-xs text-slate-500">{t(`settingsAdmin.effect.${s.effect}`)}</span>
           </div>
@@ -631,45 +615,6 @@ function PushSettings({ token, loggedOut }: TabProps) {
       </Card>
       <h2 className="text-base font-semibold">{t('settingsAdmin.push.schedule')}</h2>
       <ListTab kind="push" token={token} loggedOut={loggedOut} />
-    </div>
-  )
-}
-
-// The event's skin, one per event: each choice shows the same card in that skin's guest theme, in its own faces
-function SkinChoice({ name, choices, value, onChange }:
-  { name: string; choices: Skin[]; value: string; onChange: (value: string) => void }) {
-  const { t } = useTranslation()
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {choices.map((skin) => (
-        <label
-          key={skin}
-          className={`flex cursor-pointer flex-col gap-2 rounded-lg p-2 ring-2 ${value === skin ? 'ring-emerald-600' : 'ring-slate-200'}`}
-        >
-          <span className="flex items-center gap-2 text-sm font-medium">
-            <input type="radio" name={name} value={skin} checked={value === skin} onChange={() => onChange(skin)} />
-            {t(`settingsAdmin.choices.${name}.${skin}`)}
-          </span>
-          <SkinPreview skin={skin} />
-        </label>
-      ))}
-    </div>
-  )
-}
-
-function SkinPreview({ skin }: { skin: Skin }) {
-  const { t } = useTranslation()
-  usePreviewFonts(skin)
-  return (
-    <div data-theme={THEMES[skin].dark} className="gc-root gc-ribs flex flex-col gap-3 p-3" aria-hidden>
-      <ConsoleCard>
-        <span className="gc-display-m">{t(`settingsAdmin.choices.skin.${skin}`)}</span>
-        <Stripe />
-        <span className="gc-button gc-button--primary gc-button--md gc-label">
-          <span className="gc-button__text">{t('task.do')}</span>
-        </span>
-      </ConsoleCard>
-      <div className="gc-wood h-3" />
     </div>
   )
 }
@@ -704,12 +649,6 @@ function Log({ token, loggedOut }: TabProps) {
     return t(`settingsAdmin.fields.${e.kind}.${e.field}`, {
       defaultValue: t(`settingsAdmin.log.extraFields.${e.field}`, { defaultValue: e.field }),
     })
-  }
-
-  // A skin change reads «Консоль → Стимпанк», not its ids
-  function logValue(e: Event, v: string | null): string {
-    if (v === null) return ''
-    return e.kind === 'settings' && e.item === 'skin' ? t(`settingsAdmin.choices.skin.${v}`, { defaultValue: v }) : v
   }
 
   const set = (k: keyof typeof filter) => (v: string) => setFilter((f) => ({ ...f, [k]: v }))
@@ -773,8 +712,8 @@ function Log({ token, loggedOut }: TabProps) {
                       <td className="px-3 py-2">{t(`settingsAdmin.log.kinds.${e.kind}`, { defaultValue: e.kind })}</td>
                       <td className="max-w-xs truncate px-3 py-2">{e.item}</td>
                       <td className="px-3 py-2">{fieldName(e)}</td>
-                      <td className="max-w-xs truncate px-3 py-2 text-slate-500">{logValue(e, e.old_value)}</td>
-                      <td className="max-w-xs truncate px-3 py-2">{logValue(e, e.new_value)}</td>
+                      <td className="max-w-xs truncate px-3 py-2 text-slate-500">{e.old_value ?? ''}</td>
+                      <td className="max-w-xs truncate px-3 py-2">{e.new_value ?? ''}</td>
                       <td className="px-3 py-2">{t(`settingsAdmin.log.sources.${e.source}`)}</td>
                     </tr>
                   ))}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
-import { splitNumber } from '../components/console/glyphs'
-import { Button, Icon, Loading, MessageCard, Screen, Stripe } from '../components/console/ui'
+import { splitNumber } from '../components/console/icons'
+import { Button, Icon, Loading, MessageCard, Screen } from '../components/console/ui'
 
 type Me = { first_name: string; consented: boolean; arrival_points: number }
 type State = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; me: Me }
@@ -68,14 +68,13 @@ export function Welcome() {
   return (
     <Screen>
       <section className="gc-welcome-hero">
-        <Stripe />
         <div className="gc-welcome-hero__body">
           <h1 className="gc-welcome-hero__hello gc-display-l">{t('welcome.hello', { name: me.first_name })}</h1>
           {me.arrival_points > 0 && (
-            <p className="gc-welcome-hero__points gc-crt gc-body-l">
+            <p className="gc-welcome-hero__points gc-body-l">
               <Icon name="star" size={32} />
               <span>
-                {before}<span className="gc-glow gc-score-l gc-num">{points}</span>{after}
+                {before}<span className="gc-score-l gc-num">{points}</span>{after}
               </span>
             </p>
           )}

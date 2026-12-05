@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { useTranslation } from 'react-i18next'
 import { API_URL, api } from '../api'
 import { BadgeIcons } from '../components/console/rewards'
-import { Icon, Shell, Stripe } from '../components/console/ui'
+import { Icon, Shell } from '../components/console/ui'
 import { hhmm } from '../feed'
 import type { Hall as HallData, HallLogo, HallMode } from '../rating'
 
@@ -280,7 +280,7 @@ export function Hall() {
 
   const style = { '--hall-min-font': `${hall?.min_font_px ?? 40}px` } as CSSProperties
   return (
-    <Shell theme="dark" className="gc-hall-board gc-wood">
+    <Shell theme="dark" className="gc-hall-board">
       <div className={`gc-hall-board__screen ${view === 'air' ? 'gc-hall-board__screen--air' : ''}`} style={style}>
         <header className="gc-hall-board__titles">
           <p className="gc-hall-board__event">{t('hall.forum')}</p>
@@ -291,7 +291,6 @@ export function Hall() {
             </p>
           )}
         </header>
-        <Stripe className="gc-hall-board__stripe" />
         {offline && (
           <p className="gc-hall-board__notice gc-hall-board__notice--offline" role="status">
             <Icon name="wifi-off" size={32} />
