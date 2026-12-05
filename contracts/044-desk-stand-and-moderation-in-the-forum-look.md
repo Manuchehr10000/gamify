@@ -1,5 +1,6 @@
 # Contract: Desk, stand and moderation in the forum look
-Status: ready
+Status: building
+Base: b4062dde22
 Tracker: https://app.notion.com/p/42dc62b4be6081108942ccefbade5a97
 Head: 039-the-app-in-the-marketing-forum-design
 Approved: 2026-12-05 by Manu, go on chain 039-the-app-in-the-marketing-forum-design

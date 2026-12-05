@@ -1,10 +1,10 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
 import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { GuestRow, QrCard, TextInput } from '../components/console/staff'
-import { Button, Callout, Card, PageHeader, Screen } from '../components/console/ui'
+import { Band, Button, Callout, Card, StaffPage } from '../components/console/ui'
 
 type Guest = { id: number; first_name: string; last_name: string; phone: string; company: string; link: string }
 
@@ -52,14 +52,20 @@ export function Desk() {
 
   if (!token) return <StaffLogin role="desk" onLogin={setToken} />
 
+  const page = (children: ReactNode) => (
+    <StaffPage role={t('staff.deskTitle')} aside={<LogoutButton role="desk" token={token} onDone={() => setToken(null)} />}>
+      {children}
+    </StaffPage>
+  )
+
   if (shown) {
-    return (
-      <Screen theme="light">
+    return page(
+      <Band tone="white">
         <QrCard title={`${shown.first_name} ${shown.last_name}`} subtitle={shown.company} caption={t('desk.scan')}>
           <QRCodeSVG value={shown.link} size={280} marginSize={2} />
         </QrCard>
         <Button variant="outline" icon="chevron-left" onClick={() => setShown(null)}>{t('common.back')}</Button>
-      </Screen>
+      </Band>
     )
   }
 
@@ -74,45 +80,49 @@ export function Desk() {
         onChange={(value) => setWalkIn({ ...walkIn, [key]: value })}
       />
     )
-    return (
-      <Screen theme="light">
-        <PageHeader title={t('desk.addWalkIn')} />
-        <Card>
-          <form onSubmit={addWalkIn} className="gc-staff-login__form">
-            {field('first_name', true)}
-            {field('last_name')}
-            {field('phone', true)}
-            {field('company')}
-            {error && <Callout tone="danger">{error}</Callout>}
-            <Button type="submit" icon="qr">{t('desk.create')}</Button>
-            <Button variant="outline" icon="chevron-left" onClick={() => setWalkIn(null)}>{t('common.back')}</Button>
-          </form>
-        </Card>
-      </Screen>
+    return page(
+      <>
+        <Band tone="royal" top title={t('desk.addWalkIn')} />
+        <Band tone="white">
+          <Card>
+            <form onSubmit={addWalkIn} className="gc-staff-login__form">
+              {field('first_name', true)}
+              {field('last_name')}
+              {field('phone', true)}
+              {field('company')}
+              {error && <Callout tone="danger">{error}</Callout>}
+              <Button type="submit" icon="qr">{t('desk.create')}</Button>
+              <Button variant="outline" icon="chevron-left" onClick={() => setWalkIn(null)}>{t('common.back')}</Button>
+            </form>
+          </Card>
+        </Band>
+      </>
     )
   }
 
   const searching = query.trim().length >= 2
-  return (
-    <Screen theme="light">
-      <PageHeader title={t('staff.deskTitle')} aside={<LogoutButton role="desk" token={token} onDone={() => setToken(null)} />} />
-      <TextInput label={t('desk.search')} value={query} onChange={setQuery} autoFocus />
-      {error && <Callout tone="danger">{error}</Callout>}
-      {searching && results?.length === 0 && <p className="gc-empty gc-body">{t('desk.nothing')}</p>}
-      {searching && results && results.length > 0 && (
-        <ul className="gc-guest-list">
-          {results.map((g) => (
-            <li key={g.id}>
-              <GuestRow
-                name={`${g.last_name} ${g.first_name}`}
-                meta={[g.company, g.phone].filter(Boolean).join(' · ')}
-                onClick={() => setShown(g)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <Button variant="outline" icon="user-plus" onClick={() => { setError(''); setWalkIn(emptyWalkIn) }}>{t('desk.addWalkIn')}</Button>
-    </Screen>
+  return page(
+    <>
+      <Band tone="royal" top title={t('staff.deskTitle')} />
+      <Band tone="white">
+        <TextInput label={t('desk.search')} value={query} onChange={setQuery} autoFocus />
+        {error && <Callout tone="danger">{error}</Callout>}
+        {searching && results?.length === 0 && <p className="gc-empty gc-body">{t('desk.nothing')}</p>}
+        {searching && results && results.length > 0 && (
+          <ul className="gc-guest-list">
+            {results.map((g) => (
+              <li key={g.id}>
+                <GuestRow
+                  name={`${g.last_name} ${g.first_name}`}
+                  meta={[g.company, g.phone].filter(Boolean).join(' · ')}
+                  onClick={() => setShown(g)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button variant="outline" icon="user-plus" onClick={() => { setError(''); setWalkIn(emptyWalkIn) }}>{t('desk.addWalkIn')}</Button>
+      </Band>
+    </>
   )
 }

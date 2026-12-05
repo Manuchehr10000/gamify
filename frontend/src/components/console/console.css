@@ -267,28 +267,9 @@ html[data-theme="forum"] body {
 .gc-text-area__field:disabled { color: var(--ink-muted); cursor: not-allowed; resize: none; }
 .gc-text-area__count { align-self: flex-end; color: var(--ink-muted); white-space: nowrap; }
 
-/* Screen: the ribbed ground with one column, clear of the notch and the home bar */
-.gc-screen {
-  display: flex; flex-direction: column;
-  min-height: 100dvh; width: 100%;
-  overflow-x: hidden; /* iOS Safari before 16 has no clip */
-  overflow-x: clip;
-  padding-top: max(var(--space-8), env(safe-area-inset-top));
-  padding-right: max(var(--space-4), env(safe-area-inset-right));
-  padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
-  padding-left: max(var(--space-4), env(safe-area-inset-left));
-}
-.gc-screen__col { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--content-max); margin: 0 auto; min-width: 0; }
-
 /* Card: the square console panel */
 .gc-card { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-4); background: var(--surface); border: var(--border-w) solid var(--border); border-radius: var(--radius-0); box-shadow: var(--shadow-raised); color: var(--ink); }
 
-/* Page header: back link, title */
-.gc-page-header { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.gc-page-header__back { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; min-height: var(--target); padding: 0 var(--space-3) 0 0; margin-left: calc(var(--space-1) * -1); color: var(--ink-muted); text-decoration: none; }
-.gc-page-header__back:active { color: var(--ink); }
-@media (hover: hover) { .gc-page-header__back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; } }
-.gc-page-header__title { margin: 0; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
 
 /* Callout: an inline strip with an icon and a tone-coloured edge */
 .gc-callout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-raised); border: var(--border-w) solid var(--border); border-left-width: 6px; border-radius: var(--radius-0); color: var(--ink); }
@@ -416,10 +397,6 @@ html[data-theme="forum"] body {
 /* A coin balance below zero, or coins spent */
 .gc-amount--negative { color: var(--danger-ink); }
 
-/* Page header with the coin balance right of the title */
-.gc-page-header__row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-4); min-width: 0; }
-.gc-page-header__row .gc-page-header__title { flex: 1 1 12em; }
-.gc-page-header__aside { flex: 0 0 auto; display: flex; align-items: center; }
 
 /* Section heading above a block of a screen */
 .gc-section-heading { margin: var(--space-2) 0 0; min-width: 0; color: var(--ink); overflow-wrap: break-word; }
@@ -554,10 +531,6 @@ html[data-theme="forum"] body {
 .gc-button--danger { background: var(--danger); color: var(--on-danger); }
 .gc-button--danger:active:not(.gc-button--disabled) { filter: brightness(0.9); }
 
-/* Wide: the moderation queue's grid; center: one card in the middle of the screen */
-.gc-screen--wide { padding-top: max(var(--space-6), env(safe-area-inset-top)); }
-.gc-screen--wide .gc-screen__col { max-width: var(--admin-max); }
-.gc-screen--center .gc-screen__col { flex: 1 0 auto; justify-content: center; }
 
 /* Text input: a 48px sunken well with its label above; 16px so iOS Safari does not zoom in */
 .gc-text-input { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; min-width: 0; }
@@ -629,8 +602,6 @@ html[data-theme="forum"] body {
 .gc-stat-tile__warn { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--warning-ink); }
 
 /* Moderation: my name and the «Топ-20» switch, the screen panels, then the cards in 1, 2 or 3 columns */
-.gc-moderate-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-6); }
-.gc-moderate-head__name { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .gc-moderate-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-3); }
 /* «Экран в зале»: the hall screen's four switches in /moderate and /admin/live, the current one lit */
 .gc-hall-switch { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -1006,6 +977,18 @@ html[data-theme="forum"] body {
 .gc-hall-board__push { color: var(--ink); font-family: var(--font-display); font-weight: 800; }
 .gc-hall-board__logos-title { color: var(--ink); }
 .gc-hall-board__logo.gc-logo-tile { padding: var(--space-4); }
+
+/* Staff screens (piece 044): /desk, /stand/:code and /moderate in bands under the top bar. The moderation grid
+   keeps the wide column; counts and waits are big yellow numbers over a short caption, «Долго» a yellow chip */
+.gc-page--wide .gc-band__col { max-width: var(--admin-max); }
+.gc-band .gc-stat-tile { gap: var(--space-1); padding: 0; background: none; border: 0; box-shadow: none; }
+.gc-band .gc-stat-tile__num { font-family: var(--font-score); font-size: 40px; line-height: 44px; font-weight: 800; color: var(--pill); }
+[data-theme="forum-light"].gc-band .gc-stat-tile__num { color: var(--primary-ink); }
+.gc-band .gc-stat-tile__warn { align-self: flex-start; padding: 2px var(--space-3); border-radius: 999px; background: var(--pill); color: var(--on-pill); font-weight: 700; }
+.gc-band .gc-handover__prize { font-family: var(--font-display); font-weight: 800; }
+.gc-band .gc-qr-card { border: 0; border-radius: 20px; box-shadow: none; background: var(--pale); }
+.gc-band .gc-guest-row { background: var(--pale); border: 0; border-radius: 20px; box-shadow: none; }
+.gc-band .gc-moderation-card { background: var(--pale); border: 0; border-radius: 20px; box-shadow: none; }
 
 /* Print: the QR sheet and the frozen top 10 come out clean, with no switches, no menu, no ground and no shadows,
    each QR in its own cut-out */

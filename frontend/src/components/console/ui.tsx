@@ -81,20 +81,10 @@ export function ConsoleTheme({ theme }: { theme: Shade }) {
   return null
 }
 
-// The page's one <main> in a console theme; Screen for the phone column, the hall board on its own
+// The page's one <main> in a console theme: GuestPage and StaffPage for the bands, the hall board on its own
 export function Shell({ theme, className, children }: { theme: Shade; className: string; children: ReactNode }) {
   useConsoleShell(theme)
   return <main className={`gc-root ${className}`}>{children}</main>
-}
-
-// theme: light on staff screens; wide: the moderation grid; center: one card mid-screen
-export function Screen({ children, theme = 'dark', wide, center }:
-  { children: ReactNode; theme?: Shade; wide?: boolean; center?: boolean }) {
-  return (
-    <Shell theme={theme} className={`gc-screen ${wide ? 'gc-screen--wide' : ''} ${center ? 'gc-screen--center' : ''}`}>
-      <div className="gc-screen__col">{children}</div>
-    </Shell>
-  )
 }
 
 // A guest screen in the site's layout: the royal top bar (the wallet on its right where the screen has one), then
@@ -103,6 +93,21 @@ export function GuestPage({ top, children }: { top?: ReactNode; children: ReactN
   return (
     <Shell theme="dark" className="gc-page">
       <TopBar>{top}</TopBar>
+      {children}
+    </Shell>
+  )
+}
+
+// A staff screen in the site's layout: the royal top bar with the role and «Выйти» (only the wordmark before
+// login), then the screen's bands; wide: the moderation grid's width
+export function StaffPage({ role, aside, wide, children }:
+  { role?: string; aside?: ReactNode; wide?: boolean; children: ReactNode }) {
+  return (
+    <Shell theme="light" className={`gc-page ${wide ? 'gc-page--wide' : ''}`}>
+      <TopBar>
+        {role && <span className="gc-top-bar__role gc-body-s">{role}</span>}
+        {aside}
+      </TopBar>
       {children}
     </Shell>
   )
@@ -146,28 +151,6 @@ export function Band({ tone, eyebrow, title, lead, back, top, children, classNam
         {children}
       </div>
     </section>
-  )
-}
-
-// aside: a small element right of the title, such as the market's coin balance
-export function PageHeader({ title, back, aside }: { title: string; back?: { to: string; label: string }; aside?: ReactNode }) {
-  return (
-    <header className="gc-page-header">
-      {back && (
-        <Link to={back.to} className="gc-page-header__back gc-label">
-          <Icon name="chevron-left" size={20} />
-          <span>{back.label}</span>
-        </Link>
-      )}
-      {aside ? (
-        <div className="gc-page-header__row">
-          <h1 className="gc-page-header__title gc-display-l">{title}</h1>
-          <div className="gc-page-header__aside">{aside}</div>
-        </div>
-      ) : (
-        <h1 className="gc-page-header__title gc-display-l">{title}</h1>
-      )}
-    </header>
   )
 }
 

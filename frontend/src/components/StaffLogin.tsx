@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, logOut, tokens } from '../api'
 import { TextInput } from './console/staff'
-import { Button, Card, Icon, Screen } from './console/ui'
+import { Band, Button, Card, Icon, StaffPage } from './console/ui'
 
-// The one login card of every staff and admin page, in the skin's light theme
+// The one login card of every staff and admin page, on a pale band under the site's top bar
 export function StaffLogin({ role, onLogin }: { role: 'desk' | 'admin' | 'stand' | 'moderator'; onLogin: (token: string) => void }) {
   const { t } = useTranslation()
   const [secret, setSecret] = useState('')
@@ -32,27 +32,29 @@ export function StaffLogin({ role, onLogin }: { role: 'desk' | 'admin' | 'stand'
   }
 
   return (
-    <Screen theme="light" center>
-      <Card className="gc-staff-login">
-        <form onSubmit={submit} className="gc-staff-login__form" noValidate aria-busy={busy || undefined}>
-          <div className="gc-staff-login__head">
-            <Icon name="lock" size={20} />
-            <h1 className="gc-staff-login__title gc-display-m">{t(`staff.${role}Title`)}</h1>
-          </div>
-          <TextInput
-            label={t(pin ? 'staff.pin' : 'staff.password')}
-            type="password"
-            inputMode={pin ? 'numeric' : undefined}
-            autoComplete={pin ? 'off' : 'current-password'}
-            value={secret}
-            onChange={setSecret}
-            error={error}
-            autoFocus
-          />
-          <Button type="submit" busy={busy} disabled={!secret}>{t('staff.enter')}</Button>
-        </form>
-      </Card>
-    </Screen>
+    <StaffPage>
+      <Band tone="pale">
+        <Card className="gc-staff-login">
+          <form onSubmit={submit} className="gc-staff-login__form" noValidate aria-busy={busy || undefined}>
+            <div className="gc-staff-login__head">
+              <Icon name="lock" size={20} />
+              <h1 className="gc-staff-login__title gc-display-m">{t(`staff.${role}Title`)}</h1>
+            </div>
+            <TextInput
+              label={t(pin ? 'staff.pin' : 'staff.password')}
+              type="password"
+              inputMode={pin ? 'numeric' : undefined}
+              autoComplete={pin ? 'off' : 'current-password'}
+              value={secret}
+              onChange={setSecret}
+              error={error}
+              autoFocus
+            />
+            <Button type="submit" busy={busy} disabled={!secret}>{t('staff.enter')}</Button>
+          </form>
+          </Card>
+      </Band>
+    </StaffPage>
   )
 }
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, api, blob, tokens } from '../api'
 import { LogoutButton, StaffLogin } from '../components/StaffLogin'
 import { HallSwitch, StatTile } from '../components/console/staff'
-import { Amount, Button, Callout, Checkbox, Loading, MessageCard, Screen, Spinner } from '../components/console/ui'
+import { Amount, Band, Button, Callout, Checkbox, Loading, MessageCard, Spinner, StaffPage } from '../components/console/ui'
 import { hhmm } from '../feed'
 
 type Item = { id: number; task: string; points: number; guest: string; text: string; photo: boolean; created_at: string }
@@ -64,46 +64,46 @@ export function Moderate() {
   const items = queue?.items.filter((i) => !decided.has(i.id)) ?? []
   const oldest = queue?.oldest_seconds ?? null
   return (
-    <Screen theme="light" wide>
-      <header className="gc-moderate-head">
-        <h1 className="gc-moderate-head__name gc-display-m">{queue?.moderator ?? t('staff.moderatorTitle')}</h1>
+    <StaffPage role={t('staff.moderatorTitle')} aside={<LogoutButton role="moderator" token={token} onDone={() => setToken(null)} />} wide>
+      <Band tone="royal" top title={queue?.moderator ?? t('staff.moderatorTitle')}>
         <Checkbox checked={top20} onChange={setTop20}>{t('moderate.top20')}</Checkbox>
-        <LogoutButton role="moderator" token={token} onDone={() => setToken(null)} />
-      </header>
-      {queue && (
-        <div className="gc-moderate-stats">
-          <StatTile label={t('live.waiting')} value={queue.waiting} />
-          {oldest !== null && (
-            <StatTile
-              label={t('live.oldest')}
-              value={oldest < 60 ? t('moderate.oldestNow') : t('live.minutes', { count: Math.floor(oldest / 60) })}
-              warn={oldest >= queue.warn_minutes * 60 ? t('live.long') : undefined}
-            />
-          )}
-        </div>
-      )}
-      <HallSwitch token={token} onLoggedOut={logOut} />
-      {error && <Callout tone="danger">{t('common.error')}</Callout>}
-      {!queue && !error && <Loading />}
-      {queue && items.length === 0 && <MessageCard icon="check" title={t('moderate.empty')} />}
-      {items.length > 0 && (
-        <ul className="gc-moderation-grid">
-          {items.map((item) => (
-            <li key={item.id}>
-              <ItemCard
-                item={item}
-                token={token}
-                onDecided={() => {
-                  setDecided((d) => new Set(d).add(item.id))
-                  setQueue((q) => (q ? { ...q, waiting: Math.max(0, q.waiting - 1) } : q))
-                }}
-                onLoggedOut={logOut}
+        {queue && (
+          <div className="gc-moderate-stats">
+            <StatTile label={t('live.waiting')} value={queue.waiting} />
+            {oldest !== null && (
+              <StatTile
+                label={t('live.oldest')}
+                value={oldest < 60 ? t('moderate.oldestNow') : t('live.minutes', { count: Math.floor(oldest / 60) })}
+                warn={oldest >= queue.warn_minutes * 60 ? t('live.long') : undefined}
               />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Screen>
+            )}
+          </div>
+        )}
+        <HallSwitch token={token} onLoggedOut={logOut} />
+      </Band>
+      <Band tone="white">
+        {error && <Callout tone="danger">{t('common.error')}</Callout>}
+        {!queue && !error && <Loading />}
+        {queue && items.length === 0 && <MessageCard icon="check" title={t('moderate.empty')} />}
+        {items.length > 0 && (
+          <ul className="gc-moderation-grid">
+            {items.map((item) => (
+              <li key={item.id}>
+                <ItemCard
+                  item={item}
+                  token={token}
+                  onDecided={() => {
+                    setDecided((d) => new Set(d).add(item.id))
+                    setQueue((q) => (q ? { ...q, waiting: Math.max(0, q.waiting - 1) } : q))
+                  }}
+                  onLoggedOut={logOut}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Band>
+    </StaffPage>
   )
 }
 
