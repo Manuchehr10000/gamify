@@ -1,15 +1,17 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError, tokens } from '../api'
+import { api, API_URL, ApiError, tokens } from '../api'
 import { InlineConfirm } from '../components/console/rewards'
-import { Amount, Button, Callout, Icon, Loading, MessageCard, PageHeader, Screen } from '../components/console/ui'
+import { Amount, Band, Button, Callout, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 import { hhmm } from '../feed'
 
 type Prize = {
   id: number
   name: string
   partner: string
+  // The partner's logo for its white tile; null with no logo
+  partner_logo: string | null
   price: number
   left: number
   code: string | null
@@ -58,12 +60,14 @@ export function Market() {
     }
   }, [load])
 
-  if (state.kind === 'loading') return <Screen><Loading /></Screen>
+  if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind !== 'ready') {
     return (
-      <Screen>
-        <MessageCard icon="alert" title={t(state.kind === 'loggedOut' ? 'welcome.notFound' : 'common.error')} />
-      </Screen>
+      <GuestPage>
+        <Band tone="white">
+          <MessageCard icon="alert" title={t(state.kind === 'loggedOut' ? 'welcome.notFound' : 'common.error')} />
+        </Band>
+      </GuestPage>
     )
   }
 
@@ -71,26 +75,25 @@ export function Market() {
   // A prize waiting to be picked up comes first: the guest shows this screen at the stand
   const prizes = [...market.prizes].sort((a, b) => Number(waiting(b)) - Number(waiting(a)))
   return (
-    <Screen>
-      <PageHeader
-        title={t('market.title')}
-        back={{ to: '/app', label: t('feed.toFeed') }}
-        aside={<span className="gc-market-balance"><Amount kind="coins" count={market.coins} /></span>}
-      />
-      {!market.open && (
-        <Callout tone="locked">
-          {market.opens_at ? t('market.opensAt', { time: hhmm(market.opens_at) }) : t('market.opensSoon')}
-        </Callout>
-      )}
-      {prizes.length === 0 && <MessageCard icon="bag" title={t('market.empty')} />}
-      <ul className="gc-prize-list">
-        {prizes.map((prize) => (
-          <li key={prize.id}>
-            <PrizeCard prize={prize} market={market} onChange={(m) => setState({ kind: 'ready', market: m })} onFail={fail} />
-          </li>
-        ))}
-      </ul>
-    </Screen>
+    <GuestPage top={<span className="gc-market-balance"><Amount kind="coins" count={market.coins} /></span>}>
+      <Band tone="royal" top back={{ to: '/app', label: t('feed.toFeed') }} eyebrow={t('common.title')} title={t('market.title')}>
+        {!market.open && (
+          <Callout tone="locked">
+            {market.opens_at ? t('market.opensAt', { time: hhmm(market.opens_at) }) : t('market.opensSoon')}
+          </Callout>
+        )}
+      </Band>
+      <Band tone="white">
+        {prizes.length === 0 && <MessageCard icon="bag" title={t('market.empty')} />}
+        <ul className="gc-prize-list">
+          {prizes.map((prize) => (
+            <li key={prize.id}>
+              <PrizeCard prize={prize} market={market} onChange={(m) => setState({ kind: 'ready', market: m })} onFail={fail} />
+            </li>
+          ))}
+        </ul>
+      </Band>
+    </GuestPage>
   )
 }
 
@@ -127,15 +130,21 @@ function PrizeCard({ prize, market, onChange, onFail }:
   const short = prize.price - market.coins
   const canBuy = !prize.code && prize.left > 0 && market.open && short <= 0
   return (
-    <article className={`gc-prize-card ${waiting(prize) ? 'gc-prize-card--waiting' : ''}`}>
+    <article className={`gc-prize-card ${waiting(prize) ? 'gc-prize-card--waiting' : ''} ${canBuy ? 'gc-prize-card--affordable' : ''}`}>
       <div className="gc-prize-card__meta">
-        <span className="gc-prize-card__partner gc-caption">
-          <Icon name="star" size={12} />
-          <span className="gc-prize-card__partner-name">{prize.partner}</span>
-        </span>
+        {prize.partner_logo ? (
+          <span className="gc-logo-tile gc-prize-card__logo">
+            <img src={`${API_URL}${prize.partner_logo}`} alt={prize.partner} className="gc-logo-tile__img" />
+          </span>
+        ) : (
+          <span className="gc-prize-card__partner gc-caption">
+            <Icon name="star" size={12} />
+            <span className="gc-prize-card__partner-name">{prize.partner}</span>
+          </span>
+        )}
         {!prize.code && <span className="gc-prize-card__stock gc-body-s">{t('market.left', { count: prize.left })}</span>}
       </div>
-      <p className="gc-prize-card__name gc-body-l">{prize.name}</p>
+      <p className="gc-prize-card__name">{prize.name}</p>
       <div className="gc-prize-card__price"><Amount kind="coins" count={prize.price} /></div>
       {prize.code && prize.issued_at && (
         <p className="gc-prize-card__received gc-body">

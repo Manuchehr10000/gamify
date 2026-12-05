@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
 import type { ShelfBadge } from '../badges'
 import { DeletePhoto, HomeScreenGuide } from '../components/console/game'
-import { BadgeTile, SectionHeading } from '../components/console/rewards'
-import { Amount, Button, Card, Loading, MessageCard, PageHeader, Screen, StatusChip } from '../components/console/ui'
+import { BadgeTile } from '../components/console/rewards'
+import { Amount, Band, Button, GuestPage, Loading, MessageCard, StatusChip } from '../components/console/ui'
 import { needsHomeScreen, useLoginInAddress } from '../push'
 import { useConfigVersion } from '../version'
 
@@ -64,47 +64,52 @@ export function Profile() {
   // An admin's change (the levels) shows within 10 seconds
   useConfigVersion(load)
 
-  if (state.kind === 'loading') return <Screen><Loading /></Screen>
+  if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind !== 'ready') {
     return (
-      <Screen>
-        <MessageCard icon="alert" title={t(state.kind === 'loggedOut' ? 'welcome.notFound' : 'common.error')} />
-      </Screen>
+      <GuestPage>
+        <Band tone="white">
+          <MessageCard icon="alert" title={t(state.kind === 'loggedOut' ? 'welcome.notFound' : 'common.error')} />
+        </Band>
+      </GuestPage>
     )
   }
 
   const { profile } = state
   return (
-    <Screen>
-      <PageHeader title={t('profile.title')} back={{ to: '/app', label: t('feed.toFeed') }} />
-      <Card className="gc-profile-head">
-        {profile.level && <p className="gc-profile-head__level gc-display-m">{profile.level}</p>}
-        {profile.to_next !== null && <p className="gc-profile-head__hint gc-body-s">{t('feed.toNext', { count: profile.to_next })}</p>}
-        <p className="gc-profile-head__totals">
-          <Amount kind="points" count={profile.points} />
-          <Amount kind="coins" count={profile.coins} alarm />
-        </p>
-      </Card>
-      {needsHomeScreen() && (guide
-        ? <HomeScreenGuide onClose={() => setGuide(false)} />
-        : <Button variant="outline" icon="plus" onClick={() => setGuide(true)}>{t('profile.pushGuide')}</Button>)}
-      <SectionHeading>{t('badges.title')}</SectionHeading>
-      <ul className="gc-badge-grid">
-        {profile.badges.map((b) => (
-          <li key={b.code}><BadgeTile badge={b} /></li>
-        ))}
-      </ul>
-      <SectionHeading>{t('profile.history')}</SectionHeading>
-      {profile.history.length === 0 ? (
-        <p className="gc-empty gc-body">{t('profile.empty')}</p>
-      ) : (
-        <ul className="gc-list-group">
-          {profile.history.map((e, i) => (
-            <li key={i}><HistoryRow entry={e} onDeleted={load} /></li>
+    <GuestPage>
+      <Band tone="royal" top back={{ to: '/app', label: t('feed.toFeed') }} eyebrow={t('common.title')} title={t('profile.title')}>
+        <div className="gc-profile-head">
+          {profile.level && <p className="gc-profile-head__level">{profile.level}</p>}
+          {profile.to_next !== null && <p className="gc-profile-head__hint gc-body-s">{t('feed.toNext', { count: profile.to_next })}</p>}
+          <p className="gc-profile-head__totals">
+            <Amount kind="points" count={profile.points} size="l" />
+            <Amount kind="coins" count={profile.coins} size="l" alarm />
+          </p>
+        </div>
+        {needsHomeScreen() && (guide
+          ? <HomeScreenGuide onClose={() => setGuide(false)} />
+          : <Button variant="outline" icon="plus" onClick={() => setGuide(true)}>{t('profile.pushGuide')}</Button>)}
+      </Band>
+      <Band tone="white" title={t('badges.title')}>
+        <ul className="gc-badge-grid">
+          {profile.badges.map((b) => (
+            <li key={b.code}><BadgeTile badge={b} /></li>
           ))}
         </ul>
-      )}
-    </Screen>
+      </Band>
+      <Band tone="pale" title={t('profile.history')}>
+        {profile.history.length === 0 ? (
+          <p className="gc-empty gc-body">{t('profile.empty')}</p>
+        ) : (
+          <ul className="gc-list-group">
+            {profile.history.map((e, i) => (
+              <li key={i}><HistoryRow entry={e} onDeleted={load} /></li>
+            ))}
+          </ul>
+        )}
+      </Band>
+    </GuestPage>
   )
 }
 

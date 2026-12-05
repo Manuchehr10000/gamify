@@ -290,6 +290,7 @@ export function LevelUp({ title, icon, onClose }: { title: string; icon?: IconNa
       aria-modal="true"
       aria-labelledby="level-up-title"
       className={`gc-root gc-level-up gc-level-up--${icon ? 'badge' : 'level'}`}
+      data-theme="forum"
     >
       <div className="gc-level-up__body">
         <div className="gc-level-up__moment">

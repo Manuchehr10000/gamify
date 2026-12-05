@@ -939,6 +939,55 @@ html[data-theme="forum"] body {
 .gc-band .gc-welcome-hero__points { border-color: var(--pill); }
 .gc-band .gc-welcome-hero__points .gc-icon, .gc-band .gc-welcome-hero__points .gc-score-l { color: var(--pill); font-family: var(--font-score); }
 
+/* Market, rating and profile (piece 042) */
+/* The big yellow stat number, as the site's «500 мест в зале», with its caption beside or under it */
+.gc-stat-num { font-family: var(--font-score); font-size: 40px; line-height: 44px; font-weight: 800; color: var(--pill); }
+[data-theme="forum-light"] .gc-stat-num { color: var(--primary-ink); }
+.gc-band .gc-my-place { flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); justify-content: flex-start; min-height: 0; padding: 0; text-align: left; background: none; border: 0; box-shadow: none; color: var(--ink); }
+.gc-band .gc-my-place__caption { color: var(--ink-muted); }
+.gc-my-place__num { white-space: nowrap; }
+.gc-band .gc-leaderboard-row { flex-wrap: wrap; row-gap: 0; }
+.gc-band .gc-leaderboard-row__who { flex: 1 1 8rem; }
+.gc-band .gc-leaderboard-row__points { margin-left: auto; }
+.gc-band .gc-leaderboard-row__name { white-space: normal; overflow-wrap: break-word; }
+.gc-band .gc-leaderboard-row__level { white-space: normal; }
+/* A partner's logo on the site's white tile: 14px corners, a 1px edge */
+.gc-logo-tile { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-2) var(--space-3); background: #ffffff; border: 1px solid #d5d8f0; border-radius: 14px; }
+.gc-logo-tile__img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.gc-prize-card__logo { width: 112px; height: 48px; }
+/* Prizes: pale cards, an affordable one all yellow; the prize name in Montserrat 800 */
+.gc-band .gc-prize-card { border: 0; border-radius: 20px; box-shadow: none; }
+[data-theme="forum-light"].gc-band .gc-prize-card { background: var(--pale); }
+[data-theme].gc-band .gc-prize-card--affordable { background: var(--pill); color: var(--on-pill); }
+.gc-band .gc-prize-card--affordable :is(.gc-amount, .gc-prize-card__stock) { color: var(--on-pill); }
+.gc-band .gc-prize-card--affordable .gc-button--primary:not(.gc-button--disabled) { background: var(--on-pill); color: var(--pill); border-color: var(--on-pill); }
+.gc-band .gc-prize-card--waiting { box-shadow: inset 0 0 0 var(--border-w) var(--success); outline: 0; }
+.gc-band .gc-prize-card__name { font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 26px; }
+.gc-band .gc-prize-card__partner { border: 0; border-radius: 999px; }
+.gc-top-bar .gc-market-balance { padding: 0; }
+/* Rating and profile lists: pale or white blocks, 20px corners */
+.gc-band .gc-list-group { border: 0; border-radius: 20px; box-shadow: none; overflow: hidden; }
+[data-theme="forum-light"].gc-band .gc-list-group { background: var(--pale); }
+[data-theme="forum-light"].gc-band--pale .gc-list-group { background: var(--surface); }
+.gc-band .gc-leaderboard-row--top .gc-leaderboard-row__place { color: var(--primary-ink); }
+.gc-band .gc-leaderboard-row__place { font-family: var(--font-score); font-weight: 800; }
+.gc-band .gc-leaderboard-row__name { font-family: var(--font-display); font-weight: 800; }
+.gc-band .gc-leaderboard-row__me { border: 0; border-radius: 999px; background: var(--pill); color: var(--on-pill); }
+.gc-band .gc-leaderboard-row--me { box-shadow: inset 4px 0 0 var(--pill); }
+.gc-band .gc-badge-tile { border-radius: 20px; }
+.gc-band .gc-badge-tile--held { border-color: var(--pill); background: var(--pale); box-shadow: none; }
+.gc-band .gc-badge-tile--held .gc-badge-tile__disc { border: 0; border-radius: 50%; background: var(--pill); }
+.gc-band .gc-badge-tile__disc { border-radius: 50%; }
+.gc-band .gc-badge-tile__name { font-family: var(--font-display); font-weight: 800; }
+/* The profile's head: the level (TAG's name, in Montserrat 800), then points and coins big and yellow */
+.gc-band .gc-profile-head { align-items: flex-start; text-align: left; }
+.gc-band .gc-profile-head__level { font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 34px; color: var(--pill); }
+.gc-band .gc-profile-head__totals { justify-content: flex-start; padding: 0; }
+/* The level-up and badge moment: a full-screen royal band, the badge or level in a big yellow disc, one pill */
+.gc-level-up[data-theme="forum"] { background: #1e20b6; }
+.gc-level-up[data-theme="forum"] .gc-level-up__tile { border: 0; border-radius: 50%; background: var(--pill); color: var(--on-pill); box-shadow: none; }
+.gc-level-up[data-theme="forum"] .gc-level-up__close { background: var(--pill); color: var(--on-pill); border-color: var(--pill); }
+
 /* Print: the QR sheet and the frozen top 10 come out clean, with no switches, no menu, no ground and no shadows,
    each QR in its own cut-out */
 @media print {

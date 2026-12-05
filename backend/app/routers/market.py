@@ -20,6 +20,8 @@ class PrizeOut(BaseModel):
     id: int
     name: str
     partner: str
+    # The partner's logo for its white tile (GET /api/partners/{id}/logo with its version); None with no logo
+    partner_logo: str | None
     price: int
     left: int
     # The guest's purchase: the code in their stand QR, and when the stand handed the prize over
@@ -54,11 +56,16 @@ def _market(db: DbSession, guest: Guest) -> Market:
         coins=totals(db, guest)[1],
         open=opens_at is not None and stages.now() >= opens_at,
         opens_at=local(opens_at),
-        prizes=[PrizeOut(id=p.id, name=p.name, partner=by_id[p.partner_id].name, price=p.price,
+        prizes=[PrizeOut(id=p.id, name=p.name, partner=by_id[p.partner_id].name,
+                         partner_logo=_logo_url(by_id[p.partner_id]), price=p.price,
                          left=max(0, p.quantity - sold.get(p.id, 0)),
                          code=mine[p.id].code if p.id in mine else None,
                          issued_at=local(mine[p.id].issued_at) if p.id in mine else None) for p in prizes],
     )
+
+
+def _logo_url(partner) -> str | None:
+    return f"/api/partners/{partner.id}/logo?v={partner.version}" if partner.logo is not None else None
 
 
 @router.get("")

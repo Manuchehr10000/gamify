@@ -1,5 +1,6 @@
 # Contract: Market, rating and profile in the forum look
-Status: ready
+Status: building
+Base: 1e188f519a
 Tracker: https://app.notion.com/p/42dc62b4be6081cab9ccd4054615028b
 Head: 039-the-app-in-the-marketing-forum-design
 Approved: 2026-12-05 by Manu, go on chain 039-the-app-in-the-marketing-forum-design

@@ -323,3 +323,23 @@ def test_download_gives_prizes_and_market_stage_back(client, admin):
     assert wb["Задания"]["K2"].value == "Маркет"
     body = upload(client, admin, data).json()
     assert (body["changed"], body["stages_changed"], body["prizes_changed"], body["failed"]) == (0, 0, 0, [])
+
+
+def test_each_prize_carries_its_partners_logo_for_the_white_tile(client, admin, clock):
+    # Piece 042: the market shows partner logos on the site's white tiles
+    from app.models import Partner
+    from tests.test_admin_settings import PNG
+    load(client, admin)
+    with SessionLocal() as db:
+        alif = db.scalar(select(Partner).where(Partner.name == "Alif"))
+        alif.logo = PNG
+        db.commit()
+        alif_id, version = alif.id, alif.version
+    guest = make_guest(client, "R-1", "Иван")
+    clock("09:30")
+    m = market(client, guest)
+    url = prize(m, "Футболка")["partner_logo"]
+    assert url == f"/api/partners/{alif_id}/logo?v={version}"
+    assert client.get(url).content == PNG
+    # A partner with no logo sends none, and the card shows its name alone
+    assert prize(m, "Термокружка")["partner_logo"] is None
