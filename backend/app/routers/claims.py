@@ -89,7 +89,8 @@ def claim(task_id: int, body: ClaimIn, guest: Guest = Depends(current_guest),
             raise HTTPException(409, "claim_taken")
         return _repeat(db, guest, t, c)
     # Browsers may send line breaks as \r\n; the guest's counter saw one character each
-    text = body.text.replace("\r\n", "\n").strip() if t.method != "photo" else ""
+    # A hidden NUL character can't be stored in Postgres text: it is dropped, as the guest never saw it
+    text = body.text.replace("\r\n", "\n").replace("\x00", "").strip() if t.method != "photo" else ""
     if len(text) > TEXT_MAX:
         raise HTTPException(400, "text_too_long")
     if t.method != "photo" and not text:

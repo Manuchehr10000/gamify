@@ -38,8 +38,11 @@ def stages(db: DbSession = Depends(get_db)) -> Schedule:
 
 
 @router.post("/stages/advance")
-def advance_stage(confirm: bool = False, admin: Staff = Depends(ADMIN), db: DbSession = Depends(get_db)) -> Schedule:
-    """Ends the current stage now and starts the next. Without confirm it changes nothing and says what would."""
+def advance_stage(confirm: bool = False, from_stage: int | None = None, admin: Staff = Depends(ADMIN),
+                  db: DbSession = Depends(get_db)) -> Schedule:
+    """Ends the current stage now and starts the next. Without confirm it changes nothing and says what would.
+    The confirm names the stage it moves on from (0 before stage 1), as that answer said: a second click, or a
+    second admin, finds the game already moved and is refused, so one yes never moves it two stages."""
     # Locked, so a form save of a stage at the same moment waits and is then refused as stale, not failed
     db.scalars(select(Stage).where(Stage.active).with_for_update().execution_options(populate_existing=True)).all()
     d = day(db)
@@ -52,6 +55,9 @@ def advance_stage(confirm: bool = False, admin: Staff = Depends(ADMIN), db: DbSe
         raise HTTPException(409, {"code": "confirm", "impact": [{
             "code": "stage_change", "from": d.current.number if d.current else None,
             "to": after.current.number if after.current else None}]})
+    if from_stage != (d.current.number if d.current else 0):
+        db.rollback()
+        raise HTTPException(409, {"code": "stage_moved", "current": d.current.number if d.current else None})
     for s in d.stages:
         for name, old, new in (("starts_at", before[s.id][0], s.starts_at), ("ends_at", before[s.id][1], s.ends_at)):
             if old != new:

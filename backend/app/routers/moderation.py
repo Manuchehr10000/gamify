@@ -2,13 +2,13 @@ import math
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import String, cast, func, select
 from sqlalchemy.orm import Session as DbSession
 
-from app import accounts, badges, ledger, levels, rating, settings, stages
-from app.auth import current_moderator, start_session
+from app import badges, ledger, levels, rating, settings, stages
+from app.auth import current_moderator, staff_login
 from app.db import get_db
 from app.models import Guest, ScoreEvent, Submission, Task
 from app.routers.feed import task_reason
@@ -21,20 +21,22 @@ router = APIRouter()
 
 class Login(BaseModel):
     secret: str
+    # The device key this tablet got at its last login: it skips the line a flood of wrong PINs fills
+    device: str = Field(default="", max_length=64)
 
 
 class ModeratorToken(BaseModel):
     token: str
     name: str
+    # Kept on the tablet for its next logins
+    device: str
 
 
 @router.post("/api/moderator/login")
-def login(body: Login, db: DbSession = Depends(get_db)) -> ModeratorToken:
+async def login(body: Login, request: Request) -> ModeratorToken:
     # The PIN alone says which moderator it is; no moderator accounts: nobody can log in
-    account = accounts.find(db, "moderator", body.secret)
-    if account is None:
-        raise HTTPException(401, "wrong_secret")
-    return ModeratorToken(token=start_session(db, account), name=account.name)
+    account, token, device = await staff_login(request, "moderator", body.secret, body.device)
+    return ModeratorToken(token=token, name=account.name, device=device)
 
 
 class Item(BaseModel):

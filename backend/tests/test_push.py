@@ -264,7 +264,7 @@ def test_starting_the_next_stage_now_moves_its_push(client, admin, guest, clock,
     subscribe(client, guest)
     clock("09:30")
     run(client)
-    r = client.post("/api/admin/stages/advance?confirm=true", headers=admin)
+    r = client.post("/api/admin/stages/advance?confirm=true&from_stage=1", headers=admin)
     assert r.status_code == 200, r.text
     run(client)
     assert got["https://push.example.test/phone-1"][-1]["title"] == "Новый этап: Этап 2"

@@ -1,6 +1,7 @@
+import re
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -20,7 +21,24 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Event Gamification", lifespan=lifespan)
+# The ids in the tables are Postgres integers: a larger number in a path can't name a row, so it is «not found»
+# before it reaches the database, which would refuse it with a server error
+INT_MAX = 2**31 - 1
+
+
+# Plain ASCII digits only: other characters (² and the like) are left to the route, which refuses them as not a number
+ID = re.compile(r"-?([0-9]+)")
+
+
+async def ids_in_range(request: Request) -> None:
+    for name, value in request.path_params.items():
+        m = ID.fullmatch(value) if name.endswith("_id") else None
+        # Compared by length first, so a number thousands of digits long is never turned into an int
+        if m and (len(m[1].lstrip("0")) > len(str(INT_MAX)) or int(m[1]) > INT_MAX):
+            raise HTTPException(404, "not_found")
+
+
+app = FastAPI(title="Event Gamification", lifespan=lifespan, dependencies=[Depends(ids_in_range)])
 # The app and the API are separate Railway services; only the app's origin may call the API
 app.add_middleware(CORSMiddleware, allow_origins=[config.FRONTEND_URL], allow_methods=["*"],
                    allow_headers=["Authorization", "Content-Type"])

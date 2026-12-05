@@ -206,21 +206,21 @@ def test_next_stage_now(client, admin, guest, clock):
     assert (r.status_code, r.json()["detail"]) == (
         409, {"code": "confirm", "impact": [{"code": "stage_change", "from": 2, "to": 3}]})
     assert feed(client, guest)["stage"]["number"] == 2
-    r = client.post("/api/admin/stages/advance?confirm=true", headers=admin)
+    r = client.post("/api/admin/stages/advance?confirm=true&from_stage=2", headers=admin)
     assert r.json()["current"] == 3
     f = feed(client, guest)
     assert f["stage"]["number"] == 3
     assert f["stage"]["message"] == "Маркет открыт"
     assert {t["text"] for t in f["tasks"]} == {f"Задание {i}" for i in range(42) if i % 4 + 1 == 3}
-    client.post("/api/admin/stages/advance?confirm=true", headers=admin)
-    r = client.post("/api/admin/stages/advance?confirm=true", headers=admin)
+    client.post("/api/admin/stages/advance?confirm=true&from_stage=3", headers=admin)
+    r = client.post("/api/admin/stages/advance?confirm=true&from_stage=4", headers=admin)
     assert (r.status_code, r.json()["detail"]) == (409, "no_next_stage")
 
 
 def test_next_stage_before_the_game_starts_stage_one(client, admin, guest, clock):
     upload(client, admin, xlsx())
     clock("08:00")
-    assert client.post("/api/admin/stages/advance?confirm=true", headers=admin).json()["current"] == 1
+    assert client.post("/api/admin/stages/advance?confirm=true&from_stage=0", headers=admin).json()["current"] == 1
 
 
 def test_task_card_details_and_done(client, admin, guest, clock):

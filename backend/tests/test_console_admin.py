@@ -188,7 +188,7 @@ def test_next_stage_asks_in_the_card_and_cancel_leaves_the_stage(client, admin, 
     # «Отмена» never reaches the server; the server itself still changes nothing unasked
     assert client.post("/api/admin/stages/advance", headers=admin).status_code == 409
     assert client.get("/api/admin/stages", headers=admin).json()["current"] == 2
-    assert client.post("/api/admin/stages/advance?confirm=true", headers=admin).json()["current"] == 3
+    assert client.post("/api/admin/stages/advance?confirm=true&from_stage=2", headers=admin).json()["current"] == 3
     assert RU["tasksAdmin"]["confirmNext"].startswith("Начать следующий этап прямо сейчас? ")
     assert (RU["market"]["cancel"], RU["market"]["yes"]) == ("Отмена", "Подтвердить")
     assert RU["tasksAdmin"]["now"] == "(сейчас идёт)"

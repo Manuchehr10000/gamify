@@ -29,14 +29,18 @@ def taken(db: DbSession, role: str, secret: str, account_id: int | None = None) 
                for a in db.scalars(select(Staff).where(Staff.role == role, Staff.id != (account_id or 0))))
 
 
-def find(db: DbSession, role: str, secret: str) -> Staff | None:
-    """The account of this role whose secret this is; None for a wrong or empty one."""
+def active(db: DbSession, role: str) -> list[Staff]:
+    """The role's switched-on accounts, the ones a login may match."""
+    return list(db.scalars(select(Staff).where(Staff.role == role, Staff.active).order_by(Staff.id)))
+
+
+def match(accounts: list[Staff], secret: str) -> Staff | None:
+    """The account whose secret this is; None for a wrong or empty one. Slow on purpose (bcrypt): it needs no
+    database, so a login runs it with its connection back in the pool."""
     if not secret:
         return None
-    for account in db.scalars(select(Staff).where(Staff.role == role, Staff.active).order_by(Staff.id)):
-        if bcrypt.checkpw(_key(secret), account.secret_hash.encode()):
-            return account
-    return None
+    return next((a for a in accounts if bcrypt.checkpw(_key(secret), a.secret_hash.encode())), None)
+
 
 
 def seed_if_empty(db: DbSession) -> None:

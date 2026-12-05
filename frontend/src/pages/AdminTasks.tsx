@@ -24,6 +24,8 @@ type Result = {
   failed: { sheet: string; row: number; reason: string; min?: number; max?: number; column?: string }[]
   // The preview: what the file adds, changes and hides
   items: { sheet: string; code: string; name: string; change: 'added' | 'changed' | 'hidden' }[]
+  // Stages already on or over keep their times, whatever the file says
+  kept: { number: number; state: 'running' | 'over' }[]
 }
 
 export function AdminTasks() {
@@ -37,6 +39,8 @@ export function AdminTasks() {
   const [busy, setBusy] = useState(false)
   // The next-stage question in the stage card, naming the stage that ends and the one that starts
   const [asking, setAsking] = useState<string | null>(null)
+  // The stage the asked move goes on from (0 before stage 1): the server refuses the yes once the game has moved on
+  const [movingFrom, setMovingFrom] = useState(0)
 
   const fail = useCallback((err: unknown) => {
     if (err instanceof ApiError && err.status === 401) {
@@ -51,6 +55,8 @@ export function AdminTasks() {
       setError(t('settingsAdmin.errors.stale'))
     } else if (detail === 'nobody_ranked') {
       setError(t('ratingAdmin.nobodyRanked'))
+    } else if (typeof detail === 'object' && detail?.code === 'stage_moved') {
+      setError(t('tasksAdmin.stageMoved'))
     } else if (detail === 'no_next_stage') {
       setError(t('tasksAdmin.noNextStage'))
     } else {
@@ -116,6 +122,7 @@ export function AdminTasks() {
       if (err instanceof ApiError && err.status === 409 && detail?.code === 'confirm') {
         const none = t('settingsAdmin.stageNone')
         const lines = (detail.impact ?? []).map((i) => t('settingsAdmin.impact.stage_change', { from: i.from ?? none, to: i.to ?? none }))
+        setMovingFrom(detail.impact?.[0]?.from ?? 0)
         setAsking([t('tasksAdmin.confirmNext'), ...lines].join(' '))
       } else {
         fail(err)
@@ -131,9 +138,11 @@ export function AdminTasks() {
     setBusy(true)
     setError('')
     try {
-      setSchedule(await api<Schedule>('/api/admin/stages/advance?confirm=true', { token, method: 'POST' }))
+      setSchedule(await api<Schedule>(`/api/admin/stages/advance?confirm=true&from_stage=${movingFrom}`, { token, method: 'POST' }))
     } catch (err) {
       fail(err)
+      // A refused yes (the game moved on meanwhile) shows the schedule as it is now
+      api<Schedule>('/api/admin/stages', { token }).then(setSchedule, () => {})
     } finally {
       setBusy(false)
     }
@@ -239,6 +248,9 @@ function Preview({ preview, busy, onApply, onCancel }:
   return (
     <Card>
       <p className="gc-label">{t('tasksAdmin.preview.title')}</p>
+      {(preview.kept ?? []).map((k) => (
+        <p key={k.number} className="gc-admin-note gc-body-s">{t(`tasksAdmin.preview.kept.${k.state}`, { number: k.number })}</p>
+      ))}
       {preview.items.length === 0
         ? <p className="gc-admin-note gc-body-s">{t('tasksAdmin.preview.none')}</p>
         : (

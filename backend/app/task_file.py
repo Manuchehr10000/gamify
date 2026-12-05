@@ -19,6 +19,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session as DbSession
 
 from app import changes, settings
+from app import stages as schedule
 from app.guests import random_code
 from app.models import Badge, Level, Partner, Prize, Question, Redemption, Stage, Task
 from app.places import QUESTION_METHODS
@@ -234,6 +235,8 @@ class ImportResult:
     # The preview's rows: {sheet, code, name, change: added · changed · hidden}
     items: list[dict] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
+    # Stages already on or over whose times in the file differ: their times stay ({number, state: running · over})
+    kept: list[dict] = field(default_factory=list)
 
 
 class RowError(Exception):
@@ -521,6 +524,7 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
     # Switched-off stages too: a row for one switches it back on, as a hidden task's row brings the task back
     stages = {s.number: s for s in db.scalars(_locked(Stage))}
     seen_stages: set[int] = set()
+    now = schedule.now()
     for n, row in stage_rows:
         try:
             number = _int(_cell(row, stage_cols, "number"), "bad_stage_number", ("stages", "number"))
@@ -555,6 +559,12 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
         if "multiplier" in stage_cols:
             values["multiplier"] = points_multiplier
         stage = stages.get(number)
+        # A stage that has started keeps its times: they may come from «Запустить следующий этап сейчас», and the
+        # file's older times would put the game back a stage (closing the market, reopening the stage's tasks)
+        if stage is not None and stage.active and stage.starts_at <= now:
+            if (starts, ends) != (stage.starts_at, stage.ends_at):
+                result.kept.append({"number": number, "state": "running" if now < stage.ends_at else "over"})
+            values["starts_at"], values["ends_at"] = stage.starts_at, stage.ends_at
         if stage is None:
             stage = Stage(number=number, **values)
             db.add(stage)

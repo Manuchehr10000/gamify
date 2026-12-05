@@ -39,7 +39,8 @@ def search(q: str, db: DbSession = Depends(get_db)) -> list[DeskGuest]:
         return []
     # "Иванов Иван" and "Иван Иванов" both match. ICU lowercases Cyrillic whatever the database's locale
     name = func.lower((Guest.last_name + " " + Guest.first_name + " " + Guest.last_name).collate("und-x-icu"))
-    conditions = [name.contains(q.lower())]
+    # % and _ are searched for as typed, not as wildcards that list every guest
+    conditions = [name.contains(q.lower(), autoescape=True)]
     digits = clean_phone(q)
     if len(digits) >= 3:
         conditions.append(Guest.phone.contains(digits))

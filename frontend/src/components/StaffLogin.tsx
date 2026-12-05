@@ -18,14 +18,20 @@ export function StaffLogin({ role, onLogin }: { role: 'desk' | 'admin' | 'stand'
     setBusy(true)
     setError('')
     try {
+      // The key this phone got at its last login lets it skip the line a flood of wrong passwords fills
+      const device = localStorage.getItem(`${role}_device`) ?? ''
       // Each moderator has their own PIN, which tells the server who they are
-      const { token } = role === 'moderator'
-        ? await api<{ token: string }>('/api/moderator/login', { json: { secret } })
-        : await api<{ token: string }>('/api/staff/login', { json: { role, secret } })
+      const answer = role === 'moderator'
+        ? await api<{ token: string; device: string }>('/api/moderator/login', { json: { secret, device } })
+        : await api<{ token: string; device: string }>('/api/staff/login', { json: { role, secret, device } })
+      const { token } = answer
+      // Kept through «Выйти»: logging out ends the session, the phone stays known
+      localStorage.setItem(`${role}_device`, answer.device)
       tokens.set(role, token)
       onLogin(token)
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? t('staff.wrong') : t('common.error'))
+      setError(err instanceof ApiError && err.status === 401 ? t('staff.wrong')
+        : err instanceof ApiError && err.status === 429 ? t('staff.tooMany') : t('common.error'))
     } finally {
       setBusy(false)
     }
