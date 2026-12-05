@@ -1,5 +1,5 @@
 # Contract: One look and no skins
-Status: building
+Status: on-dev
 Base: 62393dadef
 Tracker: https://app.notion.com/p/42dc62b4be6081c7a834cb5a124c9623
 Head: 039-the-app-in-the-marketing-forum-design
