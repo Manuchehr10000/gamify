@@ -1,5 +1,5 @@
 # Contract: Container next to the database
-Status: building
+Status: on-dev
 Lesson: fact The container starts in the Cloudflare location nearest to the request that wakes it, unless `constraints.regions` in `deploy/wrangler.jsonc` pins it. Neon is in AWS eu-central-1 (Frankfurt), so keep it pinned to WEUR: unpinned, each query paid about 110 ms and 100 guests waited 30–40 s.
 Base: 566b82b03b
 Approved: 2026-12-06 by Manu
