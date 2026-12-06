@@ -26,4 +26,5 @@ Ship's rules come from the mg-ship-kit plugin at session start, not from this fi
 - Push a piece's 'on dev' commit only after GitHub's Ship check on the piece's commit has finished. Pushed sooner, CI measures from an older pass and fails with 'no contract is building'.
 - Backend tests read `console.css` with helpers that match the first rule for a selector, so change the original rule rather than adding a later override.
 - The container starts in the Cloudflare location nearest to the request that wakes it, unless `constraints.regions` in `deploy/wrangler.jsonc` pins it. Neon is in AWS eu-central-1 (Frankfurt), so keep it pinned to WEUR: unpinned, each query paid about 110 ms and 100 guests waited 30–40 s.
+- Every push to dev or main redeploys and restarts that environment's container, dropping the requests in flight. Never push during a live event, and start a load test only after the last push's Deploy run has finished.
 - <Add a rule here only when Claude has broken it twice, or a new teammate would need it on day one.>

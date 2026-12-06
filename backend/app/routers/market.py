@@ -41,6 +41,10 @@ def local(dt: datetime | None) -> datetime | None:
     return dt.astimezone(EVENT_TZ) if dt else None
 
 
+def _sold_of(db: DbSession, prize_id: int) -> int:
+    return db.scalar(select(func.count()).select_from(Redemption).where(Redemption.prize_id == prize_id))
+
+
 def _sold(db: DbSession) -> dict[int, int]:
     return dict(db.execute(select(Redemption.prize_id, func.count()).group_by(Redemption.prize_id)).all())
 
@@ -82,10 +86,10 @@ def _new_code(db: DbSession) -> str:
 
 @router.post("/{prize_id}/buy")
 def buy(prize_id: int, guest: Guest = Depends(current_guest), db: DbSession = Depends(get_db)) -> Market:
-    # Lock the guest, then the prize: one guest's two taps can't spend the same coins twice,
-    # and two guests after the last item take turns, so only one of them gets it
+    # Lock the guest first: one guest's two taps can't spend the same coins twice. The prize's lock comes last, for
+    # the final count and the commit only: held for the whole buy, 100 guests rushing one prize took turns for 20 s
     db.execute(select(Guest.id).where(Guest.id == guest.id).with_for_update())
-    prize = db.scalar(select(Prize).where(Prize.id == prize_id).with_for_update())
+    prize = db.scalar(select(Prize).where(Prize.id == prize_id))
     if prize is None or not prize.active:
         raise HTTPException(404, "prize_not_found")
     opens_at = stages.market_opens_at(db)
@@ -93,7 +97,8 @@ def buy(prize_id: int, guest: Guest = Depends(current_guest), db: DbSession = De
         raise HTTPException(409, "market_closed")
     if db.scalar(select(Redemption.id).where(Redemption.guest_id == guest.id, Redemption.prize_id == prize.id)):
         raise HTTPException(409, "already_bought")
-    if _sold(db).get(prize.id, 0) >= prize.quantity:
+    # Sold out already: answered at once, without waiting in the prize's line
+    if _sold_of(db, prize.id) >= prize.quantity:
         raise HTTPException(409, "sold_out")
     # The stored total, read under the guest's lock
     if totals(db, guest)[1] < prize.price:
@@ -107,5 +112,13 @@ def buy(prize_id: int, guest: Guest = Depends(current_guest), db: DbSession = De
             # At the multiplier of the stage running at the purchase
             ledger.write(db, guest.id, task_reason(t.id), "task", t.points, t.coins, multiplier=stages.multiplier(db))
     badges.sync(db, [guest.id], actor=guest.id)
+    # Now the prize, read again under its lock: guests after the last item take turns here, and the count includes
+    # this purchase, so only as many as the stock keep theirs. FOR NO KEY UPDATE: the purchase row already holds a key
+    # share on the prize (its foreign key), and a full FOR UPDATE would deadlock two buyers holding one each
+    q = select(Prize.active, Prize.quantity).where(Prize.id == prize.id).with_for_update(key_share=True)
+    active, quantity = db.execute(q).one()
+    if not active or _sold_of(db, prize.id) > quantity:
+        db.rollback()
+        raise HTTPException(404 if not active else 409, "prize_not_found" if not active else "sold_out")
     db.commit()
     return _market(db, guest)
