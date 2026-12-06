@@ -20,7 +20,8 @@
           "class_name": "Backend",
           "image": "./Dockerfile",
           "image_build_context": "../backend",
-          "instance_type": "basic",
+          // One vCPU: on basic (a quarter), 100 guests ran its CPU at 60–80% and a 100-guest feed burst needs about 6 CPU-seconds
+          "instance_type": "standard-2",
           "max_instances": 1,
           // Next to Neon (AWS eu-central-1, Frankfurt): every query pays the distance between them
           "constraints": { "regions": ["WEUR"] }
@@ -41,7 +42,8 @@
           "class_name": "Backend",
           "image": "./Dockerfile",
           "image_build_context": "../backend",
-          "instance_type": "basic",
+          // One vCPU: on basic (a quarter), 100 guests ran its CPU at 60–80% and a 100-guest feed burst needs about 6 CPU-seconds
+          "instance_type": "standard-2",
           "max_instances": 1,
           // Next to Neon (AWS eu-central-1, Frankfurt): every query pays the distance between them
           "constraints": { "regions": ["WEUR"] }
