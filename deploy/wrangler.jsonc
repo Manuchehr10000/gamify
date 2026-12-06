@@ -21,7 +21,9 @@
           "image": "./Dockerfile",
           "image_build_context": "../backend",
           "instance_type": "basic",
-          "max_instances": 1
+          "max_instances": 1,
+          // Next to Neon (AWS eu-central-1, Frankfurt): every query pays the distance between them
+          "constraints": { "regions": ["WEUR"] }
         }
       ],
       "durable_objects": { "bindings": [{ "name": "BACKEND", "class_name": "Backend" }] },
@@ -40,7 +42,9 @@
           "image": "./Dockerfile",
           "image_build_context": "../backend",
           "instance_type": "basic",
-          "max_instances": 1
+          "max_instances": 1,
+          // Next to Neon (AWS eu-central-1, Frankfurt): every query pays the distance between them
+          "constraints": { "regions": ["WEUR"] }
         }
       ],
       "durable_objects": { "bindings": [{ "name": "BACKEND", "class_name": "Backend" }] },
