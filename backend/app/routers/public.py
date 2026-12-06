@@ -35,9 +35,10 @@ class Version(BaseModel):
 
 
 @router.get("/version")
-def config_version(db: DbSession = Depends(get_db)) -> Version:
-    """Moves on every admin save: phones and screens poll it every 10 seconds and reload when it moves."""
-    return Version(version=settings.version(db))
+def config_version() -> Version:
+    """Moves on every admin save: phones and screens poll it every 10 seconds and reload when it moves. One read of
+    the database serves every page for a couple of seconds, so the polls don't queue for a database slot."""
+    return Version(version=settings.shared_version())
 
 
 @router.get("/photos/{token}")

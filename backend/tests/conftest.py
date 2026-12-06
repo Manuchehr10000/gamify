@@ -18,6 +18,7 @@ from sqlalchemy import insert, text  # noqa: E402
 from app import accounts, settings  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.routers import rating as hall_route  # noqa: E402
 from app.models import Badge  # noqa: E402
 
 BADGES = Badge.__table__
@@ -68,6 +69,11 @@ def clean():
     # The settings' defaults, as the app's start fills them
     with SessionLocal() as db:
         settings.ensure(db)
+    # Shared answers from the last test belong to a database it truncated. The hall is built fresh on every poll here,
+    # so a test sees its own change at once; test_shared_answers holds it for its seconds
+    settings.forget_version()
+    hall_route.forget_hall()
+    hall_route.HALL_SECONDS = 0
 
 
 @pytest.fixture

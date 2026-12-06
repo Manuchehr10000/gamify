@@ -168,11 +168,21 @@ def _finish(db: DbSession, t: Task, a: QuizAttempt, questions: list[Question]) -
 
 def settle(db: DbSession, guest_id: int | None = None) -> None:
     """Pay quizzes whose time ran out while the quiz screen was closed: one guest's, or everyone's."""
-    q = select(QuizAttempt.guest_id, Task).join(Task, QuizAttempt.task_id == Task.id).where(
+    q = select(QuizAttempt, Task).join(Task, QuizAttempt.task_id == Task.id).where(
         QuizAttempt.finished_at.is_(None))
     if guest_id is not None:
         q = q.where(QuizAttempt.guest_id == guest_id)
-    for gid, t in db.execute(q).all():
+    # Only an attempt whose time is up is locked and read again: with 100 guests mid-quiz, locking each one on every
+    # rating or hall poll cost a round trip to the database per attempt. A quiz without a timer is on or off for all
+    on: dict[int, bool] = {}
+    due = []
+    for a, t in db.execute(q).all():
+        deadline = _deadline(t, a)
+        if deadline is None and t.id not in on:
+            on[t.id] = available(db, t)
+        if (stages.now() >= deadline) if deadline else not on[t.id]:
+            due.append((a.guest_id, t))
+    for gid, t in due:
         a = _attempt(db, gid, t.id, lock=True)
         if a is not None and a.finished_at is None and _expired(db, t, a):
             _finish(db, t, a, _questions(db, t))

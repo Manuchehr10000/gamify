@@ -1,6 +1,8 @@
 """Game settings the admin edits in the form, kept in the settings table. The code holds each key's default, limits
 and effect rule; the app's start adds missing keys with their default and refreshes the limits, never the value.
 A later piece adds its keys to SETTINGS instead of a new table or environment value."""
+import threading
+import time
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -8,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
+from app.db import SessionLocal
 from app.models import Setting
 
 
@@ -112,7 +115,31 @@ def text(db: DbSession, key: str) -> str:
 def bump(db: DbSession) -> None:
     """Move the config version in the same transaction as the save. The caller commits."""
     db.execute(update(Setting).where(Setting.key == VERSION).values(value=Setting.value + 1))
+    forget_version()
 
 
 def version(db: DbSession) -> int:
     return number(db, VERSION)
+
+
+# Every open page polls the version every 10 seconds: with 100 guests that was most of the requests, each one waiting
+# for a database slot. One read every VERSION_SECONDS serves them all; there is one container (max_instances 1), so
+# a save here also clears it at once
+VERSION_SECONDS = 2.0
+_version_lock = threading.Lock()
+_version: tuple[float, int] | None = None
+
+
+def forget_version() -> None:
+    global _version
+    _version = None
+
+
+def shared_version() -> int:
+    """The config version, read from the database at most once every VERSION_SECONDS, outside the request gate."""
+    global _version
+    with _version_lock:
+        if _version is None or time.monotonic() - _version[0] >= VERSION_SECONDS:
+            with SessionLocal() as db:
+                _version = (time.monotonic(), version(db))
+        return _version[1]

@@ -1,3 +1,5 @@
+import threading
+import time
 from datetime import datetime
 from typing import Literal
 
@@ -7,7 +9,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app import badges, changes, hall as screen, levels, rating, settings, stages
 from app.auth import current_guest, require_role
-from app.db import get_db
+from app.db import SessionLocal, get_db
 from app.models import Guest, Staff
 from app.routers.quiz import settle
 
@@ -125,9 +127,32 @@ class Hall(BaseModel):
     badge: HallBadge | None
 
 
+# Every hall screen polls every 10 seconds and gets the same answer: one build every HALL_SECONDS serves them all,
+# so five screens cost one build, and its quiz settling, not five. There is one container (max_instances 1)
+HALL_SECONDS = 2.0
+_hall_lock = threading.Lock()
+_hall: tuple[float, Hall] | None = None
+
+
+def forget_hall() -> None:
+    global _hall
+    _hall = None
+
+
 @router.get("/api/hall")
-def hall(db: DbSession = Depends(get_db)) -> Hall:
-    """The hall screen: no login, read-only."""
+def hall() -> Hall:
+    """The hall screen: no login, read-only. Built at most once every HALL_SECONDS, outside the request gate."""
+    global _hall
+    with _hall_lock:
+        if _hall is None or time.monotonic() - _hall[0] >= HALL_SECONDS:
+            with SessionLocal() as db:
+                _hall = (time.monotonic(), _build_hall(db))
+        built = _hall[1]
+    # The clock stays the server's own at this moment, so screens still count down on time
+    return built.model_copy(update={"now": stages.now()})
+
+
+def _build_hall(db: DbSession) -> Hall:
     settle(db)
     frozen, rows = rating.rows(db)
     lv = levels.load(db)
@@ -164,6 +189,8 @@ def switch_mode(body: ModeIn, staff: Staff = Depends(require_role("admin", "mode
                 db: DbSession = Depends(get_db)) -> ModeOut:
     """«Экран в зале» in /moderate and /admin/live: every screen takes it at its next poll."""
     state = screen.set_mode(db, staff, body.mode)
+    # Screens take the new mode at their next poll, not a couple of seconds later
+    forget_hall()
     return ModeOut(mode=state.mode, changed_at=state.changed_at)
 
 
