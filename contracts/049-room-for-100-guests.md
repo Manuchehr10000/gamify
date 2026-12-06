@@ -1,5 +1,5 @@
 # Contract: Room for 100 guests
-Status: building
+Status: on-dev
 Lesson: test backend/tests/test_room_for_guests.py
 Base: 8cd1effb41
 Approved: 2026-12-06 by Manu
