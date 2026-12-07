@@ -1,5 +1,5 @@
 # Contract: Fewer database trips per request
-Status: building
+Status: on-dev
 Lesson: test backend/tests/test_fewer_trips.py
 Base: abfcb1006e
 Approved: 2026-12-07 by Manu
