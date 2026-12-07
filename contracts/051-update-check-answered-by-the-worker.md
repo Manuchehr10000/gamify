@@ -1,5 +1,5 @@
 # Contract: Update check answered by the Worker
-Status: building
+Status: on-dev
 Lesson: fact Every open phone and hall screen asks `GET /api/version` every 10 s; the Worker answers it from memory (5 s fresh, up to 60 s stale, deploy/src/index.ts). Any new request every phone sends on a timer gets the same treatment in the Worker, never a straight pass to the container.
 Base: 8fe4e94162
 Approved: 2026-12-07 by Manu
