@@ -117,10 +117,14 @@ def end_staff_session(db: DbSession, authorization: str | None) -> None:
 def current_guest(
     authorization: str | None = Header(default=None), db: DbSession = Depends(get_db)
 ) -> Guest:
-    s = _session(db, authorization)
-    if not s or s.role != "guest" or s.guest_id is None:
+    # The session and its guest in one read: every guest request starts here
+    guest = None
+    if authorization and authorization.startswith("Bearer "):
+        guest = db.scalar(select(Guest).join(Session, Session.guest_id == Guest.id).where(
+            Session.token_hash == _hash(authorization[7:]), Session.role == "guest"))
+    if guest is None:
         raise HTTPException(401, "not_logged_in")
-    return db.get(Guest, s.guest_id)
+    return guest
 
 
 def _staff(db: DbSession, authorization: str | None, roles: tuple[str, ...]) -> Staff:

@@ -3,15 +3,15 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session as DbSession
 
-from app import badges, claims, ledger, levels, photos, places, settings, stages
+from app import badges, claims, ledger, levels, photos, places, progress, settings, shared, stages
 from app.auth import current_guest
 from app.db import get_db
 from app.models import Claim, Guest, Submission, Task
 from app.places import SUBMIT_METHODS
-from app.routers.feed import TaskOut, _done, _open, task_out, task_reason
+from app.routers.feed import TaskOut, _open, task_out, task_reason
 
 # Sending a photo or text in two steps, so a phone that drops the network or is closed loses nothing: first a small
 # claim with the phone's submission ID, which the server checks and times; then the files. Points are paid when the
@@ -37,8 +37,8 @@ class ClaimOut(BaseModel):
     task: TaskOut
 
 
-def _result(db: DbSession, guest: Guest, t: Task, result: str) -> ClaimOut:
-    return ClaimOut(result=result, task=task_out(db, guest, t))
+def _result(db: DbSession, guest: Guest, t: Task, result: str, mine: progress.Progress | None = None) -> ClaimOut:
+    return ClaimOut(result=result, task=task_out(db, guest, t, mine))
 
 
 def _repeat(db: DbSession, guest: Guest, t: Task, c: Claim) -> ClaimOut:
@@ -57,33 +57,44 @@ def _repeat(db: DbSession, guest: Guest, t: Task, c: Claim) -> ClaimOut:
     return _result(db, guest, t, "awarded" if s is not None else "already")
 
 
-def _pay(db: DbSession, guest: Guest, t: Task, c: Claim, photo: bytes | None = None,
+def _pay(db: DbSession, guest: Guest, t: Task, c: Claim, mine: progress.Progress, photo: bytes | None = None,
          thumb: bytes | None = None) -> ClaimOut:
     """Pay the task once, for the claim's stage and at its multiplier even if either has changed since, and keep what
-    the guest sent."""
-    added = ledger.write(db, guest.id, task_reason(t.id), "task", t.points, t.coins, multiplier=c.multiplier,
-                         stage_id=c.stage_id) is not None
-    if added:
-        db.add(Submission(guest_id=guest.id, task_id=t.id, photo=photo, thumb=thumb, text=c.text, upload=c.id,
-                          photo_token=secrets.token_urlsafe(24) if photo is not None else None))
-        db.flush()
-        badges.sync(db, [guest.id], actor=guest.id)
+    the guest sent. mine: what the guest has done, read under the guest's lock."""
+    reason = task_reason(t.id)
+    # Set first: a claim made in this request is then written once, already done
     c.state = "done"
+    added = reason not in mine.done
+    if added:
+        ledger.write(db, guest.id, reason, "task", t.points, t.coins, multiplier=c.multiplier, stage_id=c.stage_id,
+                     new=True)
+        s = Submission(guest_id=guest.id, task_id=t.id, photo=photo, thumb=thumb, text=c.text, upload=c.id,
+                       photo_token=secrets.token_urlsafe(24) if photo is not None else None)
+        db.add(s)
+        db.flush()
+        # Undecided: a moderator hasn't seen it yet
+        mine.add(reason, progress.Sent(t.id, s.id, "", photo is not None))
+        badges.sync(db, [guest.id], actor=guest.id, rules=badges.TASK_RULES, mine=mine)
+    # The answer is worked out in the same transaction, before the commit hands the connection back
+    out = _result(db, guest, t, "awarded" if added else "already", mine)
     db.commit()
-    return _result(db, guest, t, "awarded" if added else "already")
+    return out
 
 
 @router.post("/api/tasks/{task_id}/claim")
 def claim(task_id: int, body: ClaimIn, guest: Guest = Depends(current_guest),
           db: DbSession = Depends(get_db)) -> ClaimOut:
-    t = db.get(Task, task_id)
+    t = shared.task(db, task_id)
     if t is None:
         raise HTTPException(404, "task_not_found")
     if t.method not in SUBMIT_METHODS:
         raise HTTPException(400, "wrong_method")
     # The guest's claims go one after another: a retry racing its first try, or a second phone, finds the first
     ledger.lock(db, guest.id)
-    c = db.get(Claim, body.id)
+    # In one read: this claim, if the server has seen it, and the guest's open claim for the task, if any
+    found = list(db.scalars(select(Claim).where(or_(
+        Claim.id == body.id, and_(Claim.guest_id == guest.id, Claim.task_id == t.id, Claim.state == "open")))))
+    c = next((x for x in found if x.id == body.id), None)
     if c is not None:
         if c.guest_id != guest.id or c.task_id != t.id:
             raise HTTPException(409, "claim_taken")
@@ -95,16 +106,17 @@ def claim(task_id: int, body: ClaimIn, guest: Guest = Depends(current_guest),
         raise HTTPException(400, "text_too_long")
     if t.method != "photo" and not text:
         raise HTTPException(400, "text_required")
-    if task_reason(t.id) in _done(db, guest):
-        return _result(db, guest, t, "already")
+    mine = progress.read(db, guest.id)
+    if task_reason(t.id) in mine.done:
+        return _result(db, guest, t, "already", mine)
     # The claim's server time sets the stage
-    d, now = stages.day(db), stages.now()
+    d, now = stages.shared_day(db), stages.now()
     if not t.active or d.current is None or t.stage_id != d.current.id:
-        return _result(db, guest, t, "stage_closed")
+        return _result(db, guest, t, "stage_closed", mine)
     if not _open(t, now):
-        return _result(db, guest, t, "time_up" if t.window_end and now >= t.window_end else "stage_closed")
+        return _result(db, guest, t, "time_up" if t.window_end and now >= t.window_end else "stage_closed", mine)
     # One place per task: a claim from another phone still waiting for its photo holds it, unless it has lapsed
-    held = db.scalar(select(Claim).where(Claim.guest_id == guest.id, Claim.task_id == t.id, Claim.state == "open"))
+    held = next((x for x in found if x.guest_id == guest.id and x.task_id == t.id and x.state == "open"), None)
     if held is not None:
         if not claims.expired(held):
             raise HTTPException(409, "claim_open")
@@ -115,14 +127,15 @@ def claim(task_id: int, body: ClaimIn, guest: Guest = Depends(current_guest),
         db.rollback()
         return _result(db, guest, t, "limit")
     c = Claim(id=body.id, guest_id=guest.id, task_id=t.id, text=text, created_at=now, stage_id=d.current.id,
-              multiplier=d.current.multiplier, expires_at=now + timedelta(minutes=settings.number(db, "claim_minutes")),
-              state="open")
+              multiplier=d.current.multiplier,
+              expires_at=now + timedelta(minutes=settings.shared_number(db, "claim_minutes")), state="open")
     db.add(c)
     # A text-only task has no files step: it counts now
     if t.method not in PHOTO_METHODS:
-        return _pay(db, guest, t, c)
+        return _pay(db, guest, t, c, mine)
+    out = _result(db, guest, t, "claimed", mine)
     db.commit()
-    return _result(db, guest, t, "claimed")
+    return out
 
 
 def _read(upload: UploadFile, max_bytes: int, max_side: int, too_large: str) -> bytes:
@@ -150,12 +163,12 @@ def files(claim_id: str = Path(pattern=CLAIM_ID), photo: UploadFile = File(), th
     # Another guest's claim ID is unknown here, as if it didn't exist
     if c is None or c.guest_id != guest.id:
         raise HTTPException(404, "claim_not_found")
-    t = db.get(Task, c.task_id)
+    t = shared.task(db, c.task_id)
     if t.method not in PHOTO_METHODS:
         raise HTTPException(400, "wrong_method")
     if c.state != "open" or claims.expired(c):
         return _repeat(db, guest, t, c)
-    return _pay(db, guest, t, c, photo_data, thumb_data)
+    return _pay(db, guest, t, c, progress.read(db, guest.id), photo_data, thumb_data)
 
 
 class Deleted(BaseModel):

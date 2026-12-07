@@ -11,7 +11,7 @@ from pywebpush import WebPushException, webpush
 from sqlalchemy import any_, exists, func, select, text, update
 from sqlalchemy.orm import Session as DbSession
 
-from app import config, settings, stages
+from app import config, settings, shared, stages
 from app.models import PushMessage, PushSubscription, ScoreEvent, Stage, Task
 
 # In this order: at the same minute the stage push goes before the market push
@@ -200,6 +200,11 @@ def latest(db: DbSession, within: timedelta) -> PushMessage | None:
     """The newest push that went out within this long: the banner in open apps and the hall screen's interrupt."""
     return db.scalar(select(PushMessage).where(PushMessage.shown_at >= stages.now() - within)
                      .order_by(PushMessage.shown_at.desc(), PushMessage.id.desc()).limit(1))
+
+
+def shared_latest(db: DbSession) -> PushMessage | None:
+    """The banner for guests' feeds: latest(LIFE), shared for a couple of seconds (app.shared)."""
+    return shared.get(db, "push", lambda own: latest(own, LIFE))
 
 
 def should_ask(db: DbSession, guest_id: int) -> bool:

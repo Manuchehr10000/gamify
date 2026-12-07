@@ -15,7 +15,7 @@ from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import insert, text  # noqa: E402
 
-from app import accounts, settings  # noqa: E402
+from app import accounts, settings, shared  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import rating as hall_route  # noqa: E402
@@ -74,6 +74,10 @@ def clean():
     settings.forget_version()
     hall_route.forget_hall()
     hall_route.HALL_SECONDS = 0
+    # What the admin sets is read fresh in each request here, so a test's direct change shows at once;
+    # test_fewer_trips shares it as the app does
+    shared.forget()
+    shared.SECONDS = 0
 
 
 @pytest.fixture

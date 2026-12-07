@@ -4,11 +4,17 @@ from dataclasses import dataclass
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 
+from app import shared
 from app.models import Guest, Level
 
 
 def load(db: DbSession) -> list[Level]:
     return list(db.scalars(select(Level).order_by(Level.min_points)))
+
+
+def shared_load(db: DbSession) -> list[Level]:
+    """The levels for a guest's request, from the shared copy (app.shared)."""
+    return shared.get(db, "levels", load)
 
 
 @dataclass
@@ -38,16 +44,16 @@ def name(levels: list[Level], points: int) -> str:
 
 def climbed(db: DbSession, guest: Guest, p: Place | None) -> bool:
     """Remember the level the guest is shown. True once per climb past the last one seen: a drop after a rejection
-    lowers the mark quietly, so climbing again shows the moment again. Conditional updates, so two loads at once
-    can't both show it."""
-    if p is None:
+    lowers the mark quietly, so climbing again shows the moment again. A conditional update, so two loads at once
+    can't both show it; none when the guest, as read for this request, already has this mark. The caller commits."""
+    if p is None or guest.level_shown == p.min_points:
         return False
-    up = db.execute(update(Guest).where(Guest.id == guest.id, Guest.level_shown < p.min_points)
-                    .values(level_shown=p.min_points)).rowcount
-    db.execute(update(Guest).where(Guest.id == guest.id, Guest.level_shown > p.min_points)
-               .values(level_shown=p.min_points))
-    db.commit()
-    return bool(up)
+    if guest.level_shown > p.min_points:
+        db.execute(update(Guest).where(Guest.id == guest.id, Guest.level_shown > p.min_points)
+                   .values(level_shown=p.min_points))
+        return False
+    return bool(db.execute(update(Guest).where(Guest.id == guest.id, Guest.level_shown < p.min_points)
+                           .values(level_shown=p.min_points)).rowcount)
 
 
 def dropped(db: DbSession, guest_id: int) -> None:

@@ -6,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from app import shared
 from app.models import Stage
 
 # Dushanbe is UTC+5 all year (no daylight saving). Times in the admin's file are read in this zone.
@@ -25,9 +26,21 @@ class Day:
     current: Stage | None = None
 
 
-def day(db: DbSession) -> Day:
+def _active(db: DbSession) -> list[Stage]:
     # A stage the admin switched off is left out of the day
-    stages = list(db.scalars(select(Stage).where(Stage.active).order_by(Stage.number)))
+    return list(db.scalars(select(Stage).where(Stage.active).order_by(Stage.number)))
+
+
+def day(db: DbSession) -> Day:
+    return _day(_active(db))
+
+
+def shared_day(db: DbSession) -> Day:
+    """The day for a guest's request, from the shared copy of the schedule (app.shared): read-only stages."""
+    return _day(shared.get(db, "stages", _active))
+
+
+def _day(stages: list[Stage]) -> Day:
     if not stages:
         return Day("none", stages)
     t = now()

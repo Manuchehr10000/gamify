@@ -4,12 +4,13 @@ decision, a quiz finished, a freeze, an upload, a form save), so its coins and t
 moment. badge_awards records what each guest holds, whether they saw the full-screen moment, and what the hall screen
 may announce."""
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import String, cast, delete, exists, func, select, update
+from sqlalchemy import String, and_, cast, delete, exists, func, literal, select, update
 from sqlalchemy.orm import Session as DbSession
 
-from app import ledger, places, stages
+from app import ledger, places, progress, shared, stages
 from app.models import Badge, BadgeAward, Guest, Partner, QuizAttempt, ScoreEvent, Submission, Task
 from app.task_file import kind_keys
 
@@ -22,6 +23,16 @@ def reason(code: str) -> str:
 def active(db: DbSession) -> list[Badge]:
     """The badges switched on, in the order guests see them."""
     return list(db.scalars(select(Badge).where(Badge.active).order_by(Badge.position, Badge.id)))
+
+
+def shared_active(db: DbSession) -> list[Badge]:
+    """active(), for a guest's own request, from the shared copy (app.shared)."""
+    return shared.get(db, "badges", active)
+
+
+# A task the guest just did can move only these rules: a moderator's bonus, a quiz or a freeze moves the others, and
+# each of those syncs them then
+TASK_RULES = frozenset({"tasks", "all_of_type", "first_n"})
 
 
 def _matches(b: Badge, keys: set[str], type_: str, method: str, partner: int | None) -> bool:
@@ -47,35 +58,66 @@ def _first(db: DbSession, b: Badge) -> set[int]:
                           .order_by(ScoreEvent.created_at, ScoreEvent.id).limit(b.count)))
 
 
-def compute(db: DbSession, guest_ids: list[int]) -> dict[int, set[str]]:
-    """The codes of the active badges each guest meets now. A task counts as done while its award stands and no
-    moderator rejected its submission (a retake reverses the award; a penalty keeps it but rejects the submission)."""
+@dataclass
+class Done:
+    """A task a guest has done that counts towards badges."""
+    guest_id: int
+    id: int
+    type: str
+    method: str
+    partner_id: int | None
+
+
+def _done_of(guest_id: int, mine: progress.Progress, tasks: dict[int, Task]) -> list[Done]:
+    """What compute() reads for one guest, worked out from what the request has read: each task whose award stands,
+    unless a submission of it was rejected or withdrawn."""
+    closed = {x.task_id for x in mine.sent if x.status in places.CLOSED}
+    out = []
+    for r in mine.done:
+        kind, _, tid = r.partition(":")
+        t = tasks.get(int(tid)) if kind == "task" and tid.isdigit() else None
+        if t is not None and t.id not in closed:
+            out.append(Done(guest_id, t.id, t.type, t.method, t.partner_id))
+    return out
+
+
+def compute(db: DbSession, guest_ids: list[int], badges: list[Badge] | None = None,
+            tasks: Iterable[Task] | None = None, done: list | None = None) -> dict[int, set[str]]:
+    """The codes of the badges (the active ones unless given) each guest meets now. A task counts as done while its
+    award stands and no moderator rejected its submission (a retake reverses the award; a penalty keeps it but
+    rejects the submission). Only what the badges' rules need is read; tasks: every task, and done: the guests' done
+    tasks, when the caller has them."""
     out: dict[int, set[str]] = {gid: set() for gid in guest_ids}
-    badges = active(db)
+    badges = active(db) if badges is None else badges
     if not badges or not guest_ids:
         return out
-    award = ScoreEvent.reason == "task:" + cast(Task.id, String)
-    done = db.execute(select(ScoreEvent.guest_id, Task.id, Task.type, Task.method, Task.partner_id)
-                      .join(Task, award).where(ScoreEvent.guest_id.in_(guest_ids), ledger.standing(),
-                                               ~_rejected())).all()
-    bonuses = db.execute(select(Submission.guest_id, Task.type, Task.method, Task.partner_id)
-                         .join(Task, Task.id == Submission.task_id)
-                         .where(Submission.guest_id.in_(guest_ids), Submission.status == "bonus")).all()
+    rules = {b.rule for b in badges}
+    bonuses = []
+    if rules & {"tasks", "all_of_type"} and done is None:
+        award = ScoreEvent.reason == "task:" + cast(Task.id, String)
+        done = db.execute(select(ScoreEvent.guest_id, Task.id, Task.type, Task.method, Task.partner_id)
+                          .join(Task, award).where(ScoreEvent.guest_id.in_(guest_ids), ledger.standing(),
+                                                   ~_rejected())).all()
+    if "bonuses" in rules:
+        bonuses = db.execute(select(Submission.guest_id, Task.type, Task.method, Task.partner_id)
+                             .join(Task, Task.id == Submission.task_id)
+                             .where(Submission.guest_id.in_(guest_ids), Submission.status == "bonus")).all()
     # Quizzes in the order they finished: a perfect one adds to the run, any other (a wrong or unanswered question,
     # the timer ending it) resets it. One whose timer ran out counts at its deadline even before anything settles it:
     # it always has an unanswered question, so it is a mistake. A poll has no right answer: it neither adds nor resets
     perfect: dict[int, list[bool]] = defaultdict(list)
     deadline = QuizAttempt.started_at + func.make_interval(0, 0, 0, 0, 0, 0, Task.timer_seconds)
     ended = func.coalesce(QuizAttempt.finished_at, deadline)
-    for gid, correct, total, finished in db.execute(
-            select(QuizAttempt.guest_id, QuizAttempt.correct, QuizAttempt.total, QuizAttempt.finished_at)
-            .join(Task, Task.id == QuizAttempt.task_id)
-            .where(QuizAttempt.guest_id.in_(guest_ids), Task.method == "quiz",
-                   QuizAttempt.finished_at.is_not(None) | ((Task.timer_seconds > 0) & (deadline <= stages.now())))
-            .order_by(ended, QuizAttempt.id)):
+    quizzes = db.execute(
+        select(QuizAttempt.guest_id, QuizAttempt.correct, QuizAttempt.total, QuizAttempt.finished_at)
+        .join(Task, Task.id == QuizAttempt.task_id)
+        .where(QuizAttempt.guest_id.in_(guest_ids), Task.method == "quiz",
+               QuizAttempt.finished_at.is_not(None) | ((Task.timer_seconds > 0) & (deadline <= stages.now())))
+        .order_by(ended, QuizAttempt.id)).all() if "quiz_streak" in rules else []
+    for gid, correct, total, finished in quizzes:
         perfect[gid].append(finished is not None and bool(total) and correct == total)
     by_guest: dict[int, list] = defaultdict(list)
-    for row in done:
+    for row in done or []:
         by_guest[row.guest_id].append(row)
 
     for b in badges:
@@ -91,8 +133,8 @@ def compute(db: DbSession, guest_ids: list[int]) -> dict[int, set[str]]:
                     out[gid].add(b.code)
         elif b.rule == "all_of_type":
             # Every such task in the file; with none in it, nobody gets the badge
-            needed = {t.id for t in db.scalars(select(Task).where(Task.active))
-                      if _matches(b, keys, t.type, t.method, t.partner_id)}
+            every = db.scalars(select(Task)) if tasks is None else tasks
+            needed = {t.id for t in every if t.active and _matches(b, keys, t.type, t.method, t.partner_id)}
             for gid in guest_ids:
                 if needed and needed <= {r.id for r in by_guest[gid]}:
                     out[gid].add(b.code)
@@ -130,25 +172,42 @@ def lock_all(db: DbSession) -> None:
     db.execute(select(Guest.id).order_by(Guest.id).with_for_update())
 
 
-def sync(db: DbSession, guest_ids: list[int], actor: int | None = None) -> None:
+def sync(db: DbSession, guest_ids: list[int], actor: int | None = None, rules: frozenset[str] | None = None,
+         mine: progress.Progress | None = None) -> None:
     """Bring the guests' badges up to what they meet now: a badge gained is recorded unseen and pays its coins, one
     lost is removed and its coins taken back (they may go below zero, as a moderator's penalty can), and one kept
     whose «Монеты» the admin changed is settled to the new amount. Only the actor's gains, by their own action, may be
     announced on the hall screen. The guests are locked in order (the caller holds no task row lock then), so a
-    second change for one of them waits. The caller commits."""
+    second change for one of them waits. rules: only the badges of these rules, from the shared copy, for a guest's
+    own action that can move nothing else (TASK_RULES); every badge when None. mine: what the one guest has done, as
+    the request read and wrote it. The caller commits."""
     if not guest_ids:
         return
     ids = sorted(set(guest_ids))
-    db.execute(select(Guest.id).where(Guest.id.in_(ids)).order_by(Guest.id).with_for_update())
-    want = compute(db, ids)
-    badges = {b.code: b for b in active(db)}
+    if not set(ids) <= ledger.locked(db):
+        db.execute(select(Guest.id).where(Guest.id.in_(ids)).order_by(Guest.id).with_for_update())
+        ledger.locked(db).update(ids)
+    listed = active(db) if rules is None else [b for b in shared_active(db) if b.rule in rules]
+    if rules is not None and not listed:
+        return
+    tasks = None if rules is None else shared.tasks(db)
+    done = _done_of(ids[0], mine, tasks) if mine is not None and tasks is not None and len(ids) == 1 else None
+    want = compute(db, ids, listed, None if tasks is None else tasks.values(), done)
+    badges = {b.code: b for b in listed}
     have: dict[int, set[str]] = defaultdict(set)
-    for gid, code in db.execute(select(BadgeAward.guest_id, BadgeAward.badge).where(BadgeAward.guest_id.in_(ids))):
+    # The badge coins each guest holds now: the standing badge:{code} award of each badge held
+    paid: dict[tuple[int, str], ScoreEvent] = {}
+    held = select(BadgeAward.guest_id, BadgeAward.badge, ScoreEvent).outerjoin(ScoreEvent, and_(
+        ScoreEvent.guest_id == BadgeAward.guest_id, ScoreEvent.action == "badge",
+        ScoreEvent.reason == literal("badge:") + BadgeAward.badge, ledger.standing())
+    ).where(BadgeAward.guest_id.in_(ids))
+    if rules is not None:
+        held = held.where(BadgeAward.badge.in_(list(badges)))
+    for gid, code, event in db.execute(held):
         have[gid].add(code)
-    # The badge coins each guest holds now: their standing badge:{code} awards
-    paid = {(e.guest_id, e.reason): e for e in db.scalars(
-        select(ScoreEvent).where(ScoreEvent.guest_id.in_(ids), ScoreEvent.action == "badge", ledger.standing()))}
-    in_rating = dict(db.execute(select(Guest.id, Guest.in_rating).where(Guest.id.in_(ids))).all())
+        if event is not None:
+            paid[gid, event.reason] = event
+    in_rating: dict[int, bool] = {}
     for gid in ids:
         lost = have[gid] - want[gid]
         if lost:
@@ -166,6 +225,8 @@ def sync(db: DbSession, guest_ids: list[int], actor: int | None = None) -> None:
                     ledger.write(db, gid, reason(code), "badge", 0, badges[code].coins)
         for code in [c for c in badges if c in want[gid] - have[gid]]:
             b = badges[code]
+            if not in_rating:
+                in_rating.update(db.execute(select(Guest.id, Guest.in_rating).where(Guest.id.in_(ids))).all())
             # «Место» badges come from the admin's freeze, not the guest's action: never announced
             db.add(BadgeAward(guest_id=gid, badge=code, created_at=stages.now(),
                               announce=gid == actor and b.on_screen and in_rating[gid] and b.rule != "place"))
@@ -223,11 +284,10 @@ def of(db: DbSession, guest_id: int) -> list[Held]:
 
 def fresh(db: DbSession, guest_id: int) -> list[Held]:
     """The badges held and not seen before: the full-screen moment, once each. A conditional update, so two loads at
-    once can't both show one. Commits."""
+    once can't both show one. The caller commits."""
     codes = set(db.scalars(update(BadgeAward).where(BadgeAward.guest_id == guest_id, BadgeAward.seen.is_(False))
                            .values(seen=True).returning(BadgeAward.badge)))
-    db.commit()
-    return [_held(b) for b in active(db) if b.code in codes]
+    return [_held(b) for b in shared_active(db) if b.code in codes]
 
 
 @dataclass

@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
+from app import shared
 from app.db import SessionLocal
 from app.models import Setting
 
@@ -113,9 +114,21 @@ def text(db: DbSession, key: str) -> str:
 
 
 def bump(db: DbSession) -> None:
-    """Move the config version in the same transaction as the save. The caller commits."""
+    """Move the config version in the same transaction as the save. The caller commits; the shared copies of what the
+    admin sets (app.shared) are cleared again then."""
     db.execute(update(Setting).where(Setting.key == VERSION).values(value=Setting.value + 1))
     forget_version()
+    shared.forget()
+    db.info[shared.CHANGED] = True
+
+
+def _values(db: DbSession) -> dict[str, Decimal]:
+    return dict(db.execute(select(Setting.key, Setting.value)).all())
+
+
+def shared_number(db: DbSession, key: str) -> int:
+    """A number setting for a guest's request, from the shared copy (app.shared): an admin save shows at once."""
+    return int(shared.get(db, "settings", _values)[key])
 
 
 def version(db: DbSession) -> int:

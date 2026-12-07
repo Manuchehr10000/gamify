@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.auth import current_guest
 from app.db import get_db
 from app.models import FeedRotation, Guest, Partner, Stage, Submission, Task
-from app import badges, ledger, levels, places, push, settings, stages
+from app import badges, ledger, levels, places, progress, push, settings, shared, stages
 from app.places import SUBMIT_METHODS
 from app.stages import EVENT_TZ
 from app.task_file import PACKAGES
@@ -121,11 +121,16 @@ def _done(db: DbSession, guest: Guest) -> set[str]:
 REVIEWS = {"retake", "penalty", "withdrawn"}
 
 
-def _reviews(db: DbSession, guest: Guest) -> dict[int, str]:
-    """Each task's latest submission status: a new submission after a retake replaces the old word."""
-    rows = db.execute(select(Submission.task_id, Submission.status).where(Submission.guest_id == guest.id)
-                      .order_by(Submission.id))
-    return {task_id: status for task_id, status in rows}
+def _submitted(sent: list[progress.Sent]) -> tuple[dict[int, str], dict[int, tuple[int, bool]]]:
+    """Each task's latest submission status (a new submission after a retake replaces the old word), and what
+    photos() gives, from the guest's submissions oldest first."""
+    reviews: dict[int, str] = {}
+    kept: dict[int, tuple[int, bool]] = {}
+    for x in sent:
+        reviews[x.task_id] = x.status
+        if x.has_photo:
+            kept[x.task_id] = (x.id, x.status == "")
+    return reviews, kept
 
 
 def photos(db: DbSession, guest_id: int) -> dict[int, tuple[int, bool]]:
@@ -167,10 +172,13 @@ class View:
         return self.reviews.get(t.id) == "retake" and not self.done_task(t)
 
 
-def view(db: DbSession, guest: Guest, tasks: list[Task]) -> View:
-    d = stages.day(db)
-    return View(_done(db, guest), _reviews(db, guest), partners(db), d.current.id if d.current else None,
-                places.full(db, guest.id, tasks), photos(db, guest.id))
+def view(db: DbSession, guest: Guest, tasks: list[Task], mine: progress.Progress | None = None) -> View:
+    """mine: what the guest has done, when the caller has just read it."""
+    d = stages.shared_day(db)
+    mine = progress.read(db, guest.id) if mine is None else mine
+    reviews, kept = _submitted(mine.sent)
+    return View(mine.done, reviews, shared.partners(db), d.current.id if d.current else None,
+                places.full(db, guest.id, tasks), kept)
 
 
 def _state(t: Task, v: View) -> str:
@@ -192,8 +200,8 @@ def _out(t: Task, v: View) -> TaskOut:
                    review=review if review in REVIEWS else "", photo_id=photo_id, photo_undecided=photo_undecided)
 
 
-def task_out(db: DbSession, guest: Guest, t: Task) -> TaskOut:
-    v = view(db, guest, [t])
+def task_out(db: DbSession, guest: Guest, t: Task, mine: progress.Progress | None = None) -> TaskOut:
+    v = view(db, guest, [t], mine)
     out = _out(t, v)
     if v.done_task(t) and not v.undecided(t) and v.reviews.get(t.id, "") not in REVIEWS:
         out.message = t.done_message
@@ -272,31 +280,35 @@ def _further(card: Task, last: Task | None, after: Task | None, v: View) -> bool
 
 
 def _push(db: DbSession) -> FeedPush | None:
-    m = push.latest(db, push.LIFE)
+    m = push.shared_latest(db)
     return FeedPush(id=m.id, kind=m.kind, title=m.title, text=m.text, url=push.url(m)) if m else None
 
 
 def _feed(db: DbSession, guest: Guest, advance: bool) -> Feed:
     # The quiz router builds on this one, so it is imported here, not at the top
     from app.routers.quiz import settle
-    settle(db, guest.id)
-    d = stages.day(db)
-    points, coins = totals(db, guest)
-    lv = levels.place(levels.load(db), points)
+    # The guest as read for this request holds the totals, unless a quiz was paid just now
+    points, coins = totals(db, guest) if settle(db, guest.id) else (guest.points, guest.coins)
+    d = stages.shared_day(db)
+    lv = levels.place(levels.shared_load(db), points)
     mine = {"points": points, "coins": coins, "level": lv.name if lv else "", "to_next": lv.to_next if lv else None,
             "new_level": lv.name if levels.climbed(db, guest, lv) else None,
-            "new_badges": [NewBadge(code=b.code, name=b.name, rule=b.rule) for b in badges.fresh(db, guest.id)], "queue_size": settings.number(db, "upload_queue_size"),
+            "new_badges": [NewBadge(code=b.code, name=b.name, rule=b.rule) for b in badges.fresh(db, guest.id)],
+            "queue_size": settings.shared_number(db, "upload_queue_size"),
             "push": _push(db), "ask_push": push.should_ask(db, guest.id)}
     first = d.stages[0].starts_at.astimezone(EVENT_TZ) if d.stages else None
     if d.current is None:
-        return Feed(**mine, state=d.state, stage_count=len(d.stages), starts_at=first, stage=None, tasks=[])
+        out = Feed(**mine, state=d.state, stage_count=len(d.stages), starts_at=first, stage=None, tasks=[])
+        db.commit()
+        return out
     t = stages.now()
-    tasks = [x for x in db.scalars(select(Task).where(Task.active, Task.stage_id == d.current.id)) if _open(x, t)]
+    every = shared.tasks(db)
+    tasks = [x for x in every.values() if x.active and x.stage_id == d.current.id and _open(x, t)]
     v = view(db, guest, tasks)
     rotation = db.get(FeedRotation, (guest.id, d.current.id))
     # The first page load in a stage shows the top of the rotation; each later one the cards after the last shown
     mark = (rotation.last_task_id if advance else rotation.after_task_id) if rotation else None
-    after = db.get(Task, mark) if mark else None
+    after = every.get(mark) if mark else None
     batch = _batch(d.current, tasks, v, after)
     if advance:
         last = batch.last or after
@@ -305,8 +317,7 @@ def _feed(db: DbSession, guest: Guest, advance: bool) -> Feed:
                                            last_task_id=last.id if last else None)
         db.execute(stmt.on_conflict_do_update(index_elements=["guest_id", "stage_id"], set_={
             "after_task_id": stmt.excluded.after_task_id, "last_task_id": stmt.excluded.last_task_id}))
-        db.commit()
-    elif rotation and batch.last is not None and _further(batch.last, db.get(Task, rotation.last_task_id)
+    elif rotation and batch.last is not None and _further(batch.last, every.get(rotation.last_task_id)
                                                           if rotation.last_task_id else None, after, v):
         # A card done since the page load let the batch fill from the next one: that card has been shown now, so
         # the next page load starts after it. Only the last card shown moves; this batch stays as it is
@@ -314,9 +325,11 @@ def _feed(db: DbSession, guest: Guest, advance: bool) -> Feed:
             FeedRotation.guest_id == guest.id, FeedRotation.stage_id == d.current.id,
             FeedRotation.after_task_id.is_not_distinct_from(after.id if after else None),
         ).values(last_task_id=batch.last.id))
-        db.commit()
-    return Feed(**mine, state=d.state, stage_count=len(d.stages), starts_at=first, stage=stage_out(d.current),
-                tasks=[_out(x, v) for x in batch.tasks])
+    out = Feed(**mine, state=d.state, stage_count=len(d.stages), starts_at=first, stage=stage_out(d.current),
+               tasks=[_out(x, v) for x in batch.tasks])
+    # Once: the level and badge moments marked seen, the rotation moved
+    db.commit()
+    return out
 
 
 @router.post("/api/feed/next")
@@ -327,7 +340,7 @@ def feed_next(guest: Guest = Depends(current_guest), db: DbSession = Depends(get
 
 @router.get("/api/tasks/{task_id}")
 def task(task_id: int, guest: Guest = Depends(current_guest), db: DbSession = Depends(get_db)) -> TaskOut:
-    t = db.get(Task, task_id)
+    t = shared.task(db, task_id)
     if t is None or not t.active:
         raise HTTPException(404, "task_not_found")
     return task_out(db, guest, t)
@@ -340,9 +353,10 @@ class Award(BaseModel):
     task: TaskOut
 
 
-def available(db: DbSession, t: Task) -> bool:
-    """A task can be done now: its stage is the current one and its window is open."""
-    d = stages.day(db)
+def available(db: DbSession, t: Task, d: stages.Day | None = None) -> bool:
+    """A task can be done now: its stage is the current one and its window is open. d: the day, when the caller has
+    it."""
+    d = stages.day(db) if d is None else d
     return t.active and d.current is not None and t.stage_id == d.current.id and _open(t, stages.now())
 
 
@@ -350,22 +364,28 @@ def _award(db: DbSession, guest: Guest, t: Task) -> Award:
     """Award a QR or link task once per guest, only while it is on: its stage is the current one and its window is
     open."""
     reason = task_reason(t.id)
-    if reason in _done(db, guest):
-        return Award(result="already", task=task_out(db, guest, t))
-    if not available(db, t):
-        return Award(result="unavailable", task=task_out(db, guest, t))
-    # Two phones of the same guest scanning at once still award once: the ledger checks under the guest's lock.
-    # The place is checked and taken under the task's lock, so two guests can't both take the last one
+    # Two phones of the same guest scanning at once still award once: what is done is read under the guest's lock,
+    # so the ledger needn't read it again
     ledger.lock(db, guest.id)
+    mine = progress.read(db, guest.id)
+    if reason in mine.done:
+        return Award(result="already", task=task_out(db, guest, t, mine))
+    d = stages.shared_day(db)
+    if not available(db, t, d):
+        return Award(result="unavailable", task=task_out(db, guest, t, mine))
+    # The place is checked and taken under the task's lock, so two guests can't both take the last one
     if not places.take(db, guest.id, t):
         db.rollback()
         return Award(result="limit", task=task_out(db, guest, t))
     # Points × the running stage's multiplier (available() made it this task's stage); coins as they are
-    added = ledger.write(db, guest.id, reason, "task", t.points, t.coins,
-                         multiplier=stages.multiplier(db)) is not None
-    badges.sync(db, [guest.id], actor=guest.id)
+    ledger.write(db, guest.id, reason, "task", t.points, t.coins, multiplier=d.current.multiplier,
+                 stage_id=d.current.id, new=True)
+    mine.add(reason)
+    badges.sync(db, [guest.id], actor=guest.id, rules=badges.TASK_RULES, mine=mine)
+    # The answer is worked out in the same transaction, before the commit hands the connection back
+    out = Award(result="awarded", task=task_out(db, guest, t, mine))
     db.commit()
-    return Award(result="awarded" if added else "already", task=task_out(db, guest, t))
+    return out
 
 
 class Scan(BaseModel):
@@ -374,7 +394,9 @@ class Scan(BaseModel):
 
 @router.post("/api/scan")
 def scan(body: Scan, guest: Guest = Depends(current_guest), db: DbSession = Depends(get_db)) -> Award:
-    t = db.scalar(select(Task).where(Task.qr_code == body.code.strip(), Task.method == "qr"))
+    code = body.code.strip()
+    t = next((x for x in shared.tasks(db).values() if x.qr_code == code and x.method == "qr"), None) or db.scalar(
+        select(Task).where(Task.qr_code == code, Task.method == "qr"))
     if t is None:
         raise HTTPException(404, "qr_not_found")
     return _award(db, guest, t)
@@ -382,7 +404,7 @@ def scan(body: Scan, guest: Guest = Depends(current_guest), db: DbSession = Depe
 
 @router.post("/api/tasks/{task_id}/complete")
 def complete(task_id: int, guest: Guest = Depends(current_guest), db: DbSession = Depends(get_db)) -> Award:
-    t = db.get(Task, task_id)
+    t = shared.task(db, task_id)
     if t is None or not t.active:
         raise HTTPException(404, "task_not_found")
     # Only link tasks are confirmed by the guest; QR tasks need the code from the venue

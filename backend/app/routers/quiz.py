@@ -166,8 +166,9 @@ def _finish(db: DbSession, t: Task, a: QuizAttempt, questions: list[Question]) -
     db.commit()
 
 
-def settle(db: DbSession, guest_id: int | None = None) -> None:
-    """Pay quizzes whose time ran out while the quiz screen was closed: one guest's, or everyone's."""
+def settle(db: DbSession, guest_id: int | None = None) -> bool:
+    """Pay quizzes whose time ran out while the quiz screen was closed: one guest's, or everyone's. Whether any had
+    run out."""
     q = select(QuizAttempt, Task).join(Task, QuizAttempt.task_id == Task.id).where(
         QuizAttempt.finished_at.is_(None))
     if guest_id is not None:
@@ -188,6 +189,7 @@ def settle(db: DbSession, guest_id: int | None = None) -> None:
             _finish(db, t, a, _questions(db, t))
         else:
             db.rollback()
+    return bool(due)
 
 
 def _options(a: QuizAttempt, q: Question) -> list[Option]:
