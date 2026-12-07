@@ -71,12 +71,65 @@ function retryable(method: string, path: string): boolean {
   return method === 'POST' && SAFE_SENDS.some((pattern) => pattern.test(path))
 }
 
+// The update check (GET /api/version): every open phone and hall screen asks every 10 s, about half of all
+// requests at an event. The Worker answers it from the last answer it got, so those asks never queue in the
+// container. Fresh for 5 s; after that the old answer still goes out at once while one ask refreshes it, so an
+// admin's save reaches the phones within 5 s plus their 10 s poll. Kept per Worker instance, in memory: the Cache
+// API does nothing on workers.dev. Older than a minute (the container stopped answering), the ask waits for it.
+const VERSION_PATH = '/api/version'
+const VERSION_FRESH_MS = 5_000
+const VERSION_STALE_MS = 60_000
+
+let versionBody: string | null = null
+let versionAt = 0
+let versionAsking: Promise<Response> | null = null
+
+function versionAnswer(body: string): Response {
+  return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
+}
+
+// One ask at a time per instance; a good answer replaces the kept one
+function askVersion(env: Env, request: Request): Promise<Response> {
+  versionAsking ??= forward(env, new Request(request.url, { method: 'GET' }), VERSION_PATH)
+    .then(async (res) => {
+      if (res.status !== 200) return res
+      versionBody = await res.text()
+      versionAt = Date.now()
+      return versionAnswer(versionBody)
+    })
+    .finally(() => {
+      versionAsking = null
+    })
+  return versionAsking.then((res) => (res.status === 200 ? versionAnswer(versionBody ?? '') : res.clone()))
+}
+
+async function updateCheck(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const age = Date.now() - versionAt
+  if (versionBody === null || age > VERSION_STALE_MS) return askVersion(env, request)
+  if (age > VERSION_FRESH_MS) ctx.waitUntil(askVersion(env, request).catch(() => {}))
+  return versionAnswer(versionBody)
+}
+
+// To the container, sent once more after a drop for reads and the sends in SAFE_SENDS
+async function forward(env: Env, request: Request, path: string): Promise<Response> {
+  // One named container for everyone: it runs migrations on start
+  const container = getContainer(env.BACKEND)
+  if (!retryable(request.method, path)) return container.fetch(request)
+  const res = await container.fetch(request.clone())
+  if (res.status !== 500) return res
+  const body = await res.text()
+  const dropped = DROPPED.find((error) => body.startsWith(error))
+  if (!dropped) return new Response(body, res)
+  console.log(`retry: ${request.method} ${path} after «${dropped}»`)
+  return container.fetch(request)
+}
+
 function jobsOff(env: Env): boolean {
   return (env.JOBS_ON ?? '').trim().toLowerCase() === 'off'
 }
 
 export default {
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     // The job runner is reached only by the scheduled trigger below, never from outside
     // Compared decoded, as the backend routes it: /api/%6Aobs/run is /api/jobs/run there
     let path: string
@@ -86,17 +139,8 @@ export default {
       return new Response('Not Found', { status: 404 })
     }
     if (path.startsWith('/api/jobs/')) return new Response('Not Found', { status: 404 })
-    // One named container for everyone: it runs migrations on start
-    const container = getContainer(env.BACKEND)
-    if (!retryable(request.method, path)) return container.fetch(request)
-    const res = await container.fetch(request.clone())
-    if (res.status !== 500) return res
-    const body = await res.text()
-    const dropped = DROPPED.find((error) => body.startsWith(error))
-    if (!dropped) return new Response(body, res)
-    // Sent once more, only for reads and the sends above
-    console.log(`retry: ${request.method} ${path} after «${dropped}»`)
-    return container.fetch(request)
+    if (path === VERSION_PATH && request.method === 'GET') return updateCheck(request, env, ctx)
+    return forward(env, request, path)
   },
 
   // The cron in wrangler.jsonc, every minute: the backend runs each registered job and logs it in job_runs.
