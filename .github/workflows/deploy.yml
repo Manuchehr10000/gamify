@@ -1,12 +1,12 @@
-# Deploys dev to Cloudflare (deploy/wrangler.jsonc, env "dev") only after the Ship check passed on that commit.
-# main → production joins at the first release.
+# Deploys to Cloudflare only after the Ship check passed on that commit:
+# dev → env "dev" (GitHub environment "dev"), main → env "production" (GitHub environment "production").
 name: Deploy
 
 on:
   workflow_run:
     workflows: ["Ship check"]
     types: [completed]
-    branches: [dev]
+    branches: [dev, main]
 
 concurrency:
   group: deploy-${{ github.event.workflow_run.head_branch }}
@@ -19,8 +19,10 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       startsWith(github.event.workflow_run.path, '.github/workflows/ship-check.yml')
     runs-on: ubuntu-latest
-    # Secrets and the APP_URL variable live in the GitHub environment "dev"
-    environment: dev
+    # Secrets and the APP_URL variable live in the GitHub environment of the same name
+    environment: ${{ github.event.workflow_run.head_branch == 'main' && 'production' || 'dev' }}
+    env:
+      CF_ENV: ${{ github.event.workflow_run.head_branch == 'main' && 'production' || 'dev' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,7 +42,7 @@ jobs:
           APP_URL: ${{ vars.APP_URL }}
         run: |
           npm ci
-          npx wrangler deploy --env dev --var "APP_URL:$APP_URL"
+          npx wrangler deploy --env "$CF_ENV" --var "APP_URL:$APP_URL"
 
       - name: Pass the secrets to the Worker
         working-directory: deploy
@@ -58,4 +60,4 @@ jobs:
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
         run: |
           jq -n '{DATABASE_URL: env.DATABASE_URL, DESK_PIN: env.DESK_PIN, ADMIN_PASSWORD: env.ADMIN_PASSWORD, STAND_PIN: env.STAND_PIN, MODERATORS: env.MODERATORS, JOBS_SECRET: env.JOBS_SECRET, VAPID_PUBLIC_KEY: env.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY, VAPID_SUBJECT: env.VAPID_SUBJECT}' \
-            | npx wrangler secret bulk --env dev
+            | npx wrangler secret bulk --env "$CF_ENV"
