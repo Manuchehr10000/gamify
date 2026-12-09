@@ -1,6 +1,6 @@
 # Contract: Points only
 Status: building
-Base: a6c03db209
+Base: 6e387e528f
 Approved: 2026-12-07 by Manu
 Repo: gamify
 Depends on: Fast market rush
