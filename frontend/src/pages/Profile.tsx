@@ -37,6 +37,9 @@ type ProfileData = {
   // Every badge switched on, in the order guests see them; the ones not held are greyed with their condition
   badges: ShelfBadge[]
   history: Entry[]
+  // «12 из 30 заданий выполнено»: every task switched on except market tasks
+  tasks_done: number
+  tasks_total: number
 }
 
 type State = { kind: 'loading' } | { kind: 'loggedOut' } | { kind: 'error' } | { kind: 'ready'; profile: ProfileData }
@@ -88,6 +91,9 @@ export function Profile() {
         <div className="gc-profile-head">
           {profile.level && <p className="gc-profile-head__level">{profile.level}</p>}
           {profile.to_next !== null && <p className="gc-profile-head__hint gc-body-s">{t('feed.toNext', { count: profile.to_next })}</p>}
+          {profile.tasks_total > 0 && (
+            <p className="gc-profile-head__hint gc-body-s">{t('profile.tasksDone', { done: profile.tasks_done, count: profile.tasks_total })}</p>
+          )}
           <p className="gc-profile-head__totals">
             <Amount kind="points" count={profile.points} size="l" />
             <Amount kind="coins" count={profile.coins} size="l" alarm />

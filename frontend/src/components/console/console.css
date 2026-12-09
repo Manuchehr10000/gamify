@@ -645,6 +645,7 @@ html[data-theme="forum"] body {
 .gc-hall-board__badges { display: inline-flex; flex: none; align-self: center; color: var(--coin-ink); font-size: max(var(--hall-min-font), 28px); }
 .gc-hall-board__badges .gc-icon { width: 0.8em; height: 0.8em; }
 .gc-hall-board__level { flex: none; color: var(--ink-muted); font-family: var(--font-sans); font-weight: 500; font-size: max(var(--hall-min-font), 18px); line-height: 1.2; white-space: nowrap; }
+.gc-hall-board__finished { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); color: var(--success); font-family: var(--font-sans); font-weight: 700; font-size: max(var(--hall-min-font), 18px); line-height: 1.2; white-space: nowrap; }
 .gc-hall-board__points { flex: none; color: var(--xp-ink); text-align: right; }
 .gc-hall-board__title, .gc-hall-board__place, .gc-hall-board__points { font-size: max(var(--hall-min-font), 36px); line-height: 1.1; }
 .gc-hall-board__points.gc-score-xl { font-size: max(var(--hall-min-font), 64px); line-height: 1; }

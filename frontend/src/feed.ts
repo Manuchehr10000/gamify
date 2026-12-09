@@ -57,7 +57,8 @@ export type Feed = {
   tasks: Task[]
 }
 
-export type Award = { result: 'awarded' | 'already' | 'unavailable' | 'limit'; task: Task }
+// finished: this send did the guest's last task («Вы всё выполнили!»); game_over: the last stage has ended
+export type Award = { result: 'awarded' | 'already' | 'unavailable' | 'limit' | 'game_over'; task: Task; finished?: boolean }
 
 // The batch of cards moves on only on a page load of /app (opening the app or a reload): the document's first path,
 // and only once per load. Polls, coming back to the screen and returning from a task keep the batch

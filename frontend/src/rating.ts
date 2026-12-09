@@ -1,7 +1,7 @@
 import type { HeldBadge } from './badges'
 
-// badges: the ones held now, as small icons beside the name
-type Place = { place: number; name: string; points: number; level: string; badges: HeldBadge[] }
+// badges: the ones held now, as small icons beside the name; finished: a locked place, the guest did every task first
+type Place = { place: number; name: string; points: number; level: string; badges: HeldBadge[]; finished: boolean }
 export type Rating = {
   frozen: boolean
   top: (Place & { me: boolean })[]

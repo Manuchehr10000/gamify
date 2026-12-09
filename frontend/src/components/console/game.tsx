@@ -247,6 +247,12 @@ export function DoneMessage({ text }: { text?: string }) {
   return <Callout tone="info" icon="sparkle"><span className="whitespace-pre-line [overflow-wrap:anywhere]">{text}</span></Callout>
 }
 
+// The guest's last task is done: their place among the first three waits for the moderators
+export function Finished() {
+  const { t } = useTranslation()
+  return <Callout tone="info" icon="trophy">{t('award.finished')}</Callout>
+}
+
 export function ResultCard({ award }: { award: Award | null }) {
   const { t } = useTranslation()
   const result = award?.result ?? 'notFound'
@@ -255,6 +261,7 @@ export function ResultCard({ award }: { award: Award | null }) {
     already: { tone: 'done', icon: 'check', title: t('award.already') },
     unavailable: { tone: 'neutral', icon: 'alert', title: t('award.unavailable') },
     limit: { tone: 'neutral', icon: 'alert', title: t('award.limit') },
+    game_over: { tone: 'neutral', icon: 'alert', title: t('award.gameOver') },
     notFound: { tone: 'neutral', icon: 'alert', title: t('award.notFound') },
   }
   const { tone, icon, title } = look[result]
@@ -269,6 +276,7 @@ export function ResultCard({ award }: { award: Award | null }) {
         </div>
       )}
       {award && <p className="gc-result-card__text gc-body">{award.task.text}</p>}
+      {award?.finished && <Finished />}
       <div className="gc-result-card__action">
         <Button to="/app">{t('feed.toFeed')}</Button>
       </div>

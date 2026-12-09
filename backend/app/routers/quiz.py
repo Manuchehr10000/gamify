@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DbSession
 
-from app import badges, ledger, places, stages
+from app import badges, ledger, places, stages, winners
 from app.auth import current_guest
 from app.db import get_db
 from app.models import Guest, Question, QuizAttempt, Task
@@ -55,6 +55,8 @@ class Result(BaseModel):
     explanations: list[Explanation] = []
     # The task's «Сообщение после выполнения»; "" for none
     message: str = ""
+    # With this quiz the guest has done every task (app.winners): «Вы всё выполнили!»
+    finished: bool = False
 
 
 class QuizState(BaseModel):
@@ -222,7 +224,8 @@ def _state(db: DbSession, t: Task, a: QuizAttempt, questions: list[Question]) ->
                         speed=speed.points if speed else (0 if t.blitz else None),
                         explanations=[Explanation(number=q.number, question=q.text, text=q.explanation)
                                       for q in questions if q.explanation],
-                        message=t.done_message)
+                        message=t.done_message,
+                        finished=winners.finished(ledger.done(db, a.guest_id), winners.task_ids(db)))
         return QuizState(poll=t.method == "poll", text=t.text, total=a.total or 0, answered=answered, question=None,
                          seconds_left=None, result=result)
     nxt = _next(a, questions)
@@ -251,6 +254,8 @@ def start(task_id: int, guest: Guest = Depends(current_guest), db: DbSession = D
         # Only a new attempt needs the quiz on now; a started one may be finished within its timer
         if t.requires_task_id is not None and task_reason(t.requires_task_id) not in _done(db, guest):
             raise HTTPException(403, "check_in_first")
+        if stages.day(db).state == "over":
+            raise HTTPException(409, "game_over")
         if not available(db, t):
             raise HTTPException(409, "unavailable")
         # The quiz takes its place at «Начать», checked and taken in one locked step, so nobody is cut off mid-timer

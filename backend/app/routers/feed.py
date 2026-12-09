@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.auth import current_guest
 from app.db import get_db
 from app.models import FeedRotation, Guest, Partner, Stage, Submission, Task
-from app import badges, ledger, levels, places, progress, push, settings, shared, stages
+from app import badges, ledger, levels, places, progress, push, settings, shared, stages, winners
 from app.places import SUBMIT_METHODS
 from app.stages import EVENT_TZ
 from app.task_file import PACKAGES
@@ -352,9 +352,11 @@ def task(task_id: int, guest: Guest = Depends(current_guest), db: DbSession = De
 
 class Award(BaseModel):
     # awarded: points added now · already: done before, nothing added · unavailable: not on at this moment ·
-    # limit: all its places are taken («Лимит исчерпан»), nothing added
+    # limit: all its places are taken («Лимит исчерпан»), nothing added · game_over: the last stage has ended
     result: str
     task: TaskOut
+    # This was the guest's last task (app.winners): «Вы всё выполнили!»
+    finished: bool = False
 
 
 def available(db: DbSession, t: Task, d: stages.Day | None = None) -> bool:
@@ -375,6 +377,8 @@ def _award(db: DbSession, guest: Guest, t: Task) -> Award:
     if reason in mine.done:
         return Award(result="already", task=task_out(db, guest, t, mine))
     d = stages.shared_day(db)
+    if d.state == "over":
+        return Award(result="game_over", task=task_out(db, guest, t, mine))
     if not available(db, t, d):
         return Award(result="unavailable", task=task_out(db, guest, t, mine))
     # The place is checked and taken under the task's lock, so two guests can't both take the last one
@@ -387,7 +391,8 @@ def _award(db: DbSession, guest: Guest, t: Task) -> Award:
     mine.add(reason)
     badges.sync(db, [guest.id], actor=guest.id, rules=badges.TASK_RULES, mine=mine)
     # The answer is worked out in the same transaction, before the commit hands the connection back
-    out = Award(result="awarded", task=task_out(db, guest, t, mine))
+    out = Award(result="awarded", task=task_out(db, guest, t, mine),
+                finished=winners.finished(mine.done, winners.task_ids(db)))
     db.commit()
     return out
 

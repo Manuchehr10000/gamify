@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { condition, type HeldBadge, type ShelfBadge } from '../../badges'
 import { badgeIcon, splitNumber } from './icons'
-import { Amount, Button, Icon } from './ui'
+import { Amount, Button, Icon, StatusChip } from './ui'
 
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
@@ -122,8 +122,8 @@ export function BadgeTile({ badge }: { badge: ShelfBadge }) {
 }
 
 // One place of the top list: place, name with badges and level, points; my own row says «Вы»
-export function LeaderboardRow({ place, name, level, badges, points, me }:
-  { place: number; name: string; level: string; badges: HeldBadge[]; points: number; me: boolean }) {
+export function LeaderboardRow({ place, name, level, badges, points, me, finished }:
+  { place: number; name: string; level: string; badges: HeldBadge[]; points: number; me: boolean; finished: boolean }) {
   const { t } = useTranslation()
   return (
     <div className={`gc-leaderboard-row ${place <= 3 ? 'gc-leaderboard-row--top' : ''} ${me ? 'gc-leaderboard-row--me' : ''}`}>
@@ -133,6 +133,7 @@ export function LeaderboardRow({ place, name, level, badges, points, me }:
           <span className="gc-leaderboard-row__name gc-body">{name}</span>
           <BadgeIcons badges={badges} />
           {me && <span className="gc-leaderboard-row__me gc-caption">{t('rating.you')}</span>}
+          {finished && <StatusChip tone="success" icon="check">{t('rating.finished')}</StatusChip>}
         </span>
         {level && <span className="gc-leaderboard-row__level gc-caption">{level}</span>}
       </span>

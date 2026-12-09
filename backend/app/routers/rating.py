@@ -33,6 +33,8 @@ class Place(BaseModel):
     level: str
     # The badges held now, as small icons beside the name
     badges: list[HeldBadge]
+    # A locked place: did every task first, shown with «Финишировал»
+    finished: bool = False
 
 
 class GuestPlace(Place):
@@ -68,7 +70,7 @@ def guest_rating(guest: Guest = Depends(current_guest), db: DbSession = Depends(
         frozen=frozen,
         top=[GuestPlace(place=r.place, name=rating.guest_name(r.guest.first_name, r.guest.last_name),
                         points=r.points, level=levels.name(lv, r.points), badges=_held(held[r.guest.id]),
-                        me=r.guest.id == guest.id)
+                        finished=r.finished, me=r.guest.id == guest.id)
              for r in rows[:top]],
         me=Mine(place=mine.place, points=mine.points) if mine else None,
     )
@@ -159,7 +161,8 @@ def _build_hall(db: DbSession) -> Hall:
     top = settings.number(db, "hall_top")
     held = badges.earned(db, [r.guest.id for r in rows[:top]])
     places = [Place(place=r.place, name=rating.guest_name(r.guest.first_name, r.guest.last_name), points=r.points,
-                    level=levels.name(lv, r.points), badges=_held(held[r.guest.id])) for r in rows[:top]]
+                    level=levels.name(lv, r.points), badges=_held(held[r.guest.id]), finished=r.finished)
+              for r in rows[:top]]
     target = screen.next_target(db)
     push = screen.latest_push(db)
     # Commits when it starts a badge: read after the places, so the commit doesn't reload them

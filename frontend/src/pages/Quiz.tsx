@@ -5,7 +5,7 @@ import { api, ApiError, tokens } from '../api'
 import { Band, Button, Callout, Card, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 import { CountdownTimer, QuizQuestion } from '../components/console/rewards'
 import { coinsShown } from '../coins'
-import { DoneMessage } from '../components/console/game'
+import { DoneMessage, Finished } from '../components/console/game'
 
 type QuizState = {
   // A poll: any answer counts, and the result thanks the guest instead of counting right answers
@@ -25,6 +25,8 @@ type QuizState = {
     speed: number | null
     explanations: { number: number; question: string; text: string }[]
     message: string
+    // With this quiz the guest has done every task
+    finished: boolean
   } | null
 }
 
@@ -62,7 +64,7 @@ export function Quiz() {
       if (err instanceof ApiError && err.status === 403) setState({ kind: 'error', message: t('quiz.checkInFirst'), locked: true })
       else if (err instanceof ApiError && err.status === 404) setState({ kind: 'error', message: t('quiz.missing') })
       else if (err instanceof ApiError && err.status === 409) {
-        setState({ kind: 'error', message: t(err.detail === 'limit' ? 'quiz.limit' : 'quiz.unavailable') })
+        setState({ kind: 'error', message: t(err.detail === 'limit' ? 'quiz.limit' : err.detail === 'game_over' ? 'award.gameOver' : 'quiz.unavailable') })
       }
       else setError(t('common.error'))
     } finally {
@@ -179,6 +181,7 @@ function Result({ quiz, timeUp }: { quiz: QuizState; timeUp: boolean }) {
         </Card>
       )}
       <DoneMessage text={r.message} />
+      {r.finished && <Finished />}
     </>
   )
 }

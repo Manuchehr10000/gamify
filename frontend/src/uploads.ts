@@ -17,7 +17,9 @@ export type Upload =
   | { state: 'sent'; award: Award }
 
 // What the server says to a claim: claimed (place held, send the files) · awarded · already · or why it can't count
-type ClaimResult = { result: 'claimed' | 'awarded' | 'already' | 'stage_closed' | 'time_up' | 'limit'; task: Task }
+type ClaimResult = {
+  result: 'claimed' | 'awarded' | 'already' | 'stage_closed' | 'time_up' | 'limit' | 'game_over'; task: Task; finished?: boolean
+}
 
 // One send waiting on the phone. The service worker reads the same database: keep DB, the stores and this shape in
 // step with public/sw.js. Bytes as ArrayBuffer: older iPhones can't keep a Blob in IndexedDB
@@ -172,7 +174,7 @@ const loggedOut = (err: unknown) => err instanceof ApiError && err.status === 40
 const reasonOf = (err: ApiError) => (typeof err.detail === 'string' ? err.detail : 'error')
 
 async function finish(e: Entry, r: ClaimResult) {
-  const award: Award = { result: r.result === 'already' ? 'already' : 'awarded', task: r.task }
+  const award: Award = { result: r.result === 'already' ? 'already' : 'awarded', task: r.task, finished: r.finished }
   // The feed's copy on the phone shows «Выполнено» at once, even if the next feed load fails
   const feed = cache.feed()
   if (feed) cache.saveFeed({ ...feed, tasks: feed.tasks.map((t) => (t.id === e.taskId ? award.task : t)) })

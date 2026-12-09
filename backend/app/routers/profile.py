@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
-from app import badges, ledger, levels, settings
+from app import badges, ledger, levels, settings, winners
 from app.auth import current_guest
 from app.db import get_db
 from app.models import Guest, Prize, ScoreEvent, Submission, Task
@@ -63,6 +63,9 @@ class Profile(BaseModel):
     badges: list[ShelfBadge]
     # Newest first
     history: list[Entry]
+    # «12 из 30 заданий выполнено»: every task switched on except market tasks (app.winners)
+    tasks_done: int
+    tasks_total: int
 
 
 @router.get("/api/profile")
@@ -111,5 +114,7 @@ def profile(guest: Guest = Depends(current_guest), db: DbSession = Depends(get_d
             entry.bonus += e.points
         else:
             entry.rejected = True
+    counted = winners.task_ids(db)
     return Profile(level=lv.name if lv else "", to_next=lv.to_next if lv else None, points=points, coins=coins,
-                   coins_market=settings.coins_market(db), badges=[ShelfBadge(**vars(b)) for b in badges.shelf(db, guest.id)], history=history)
+                   coins_market=settings.coins_market(db), badges=[ShelfBadge(**vars(b)) for b in badges.shelf(db, guest.id)], history=history,
+                   tasks_done=winners.done_count({e.reason for e in events}, counted), tasks_total=len(counted))

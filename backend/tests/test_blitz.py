@@ -100,7 +100,7 @@ def test_the_bonus_is_full_in_the_grace_window_then_falls_to_zero(client, admin,
     tick(took)
     state = answer(client, guest, tid, 1, 1)
     # 008's points whatever the speed, the bonus on top
-    assert state["result"] == {"correct": 1, "total": 1, "points": 50, "coins": 50, "speed": bonus, "explanations": [], "message": ""}
+    assert state["result"] == {"correct": 1, "total": 1, "points": 50, "coins": 50, "speed": bonus, "explanations": [], "message": "", "finished": True}
     assert totals(client, guest) == (base[0] + 50 + bonus, base[1] + 50)
     assert [(e.points, e.coins, e.action) for e in speed_rows(tid)] == ([(bonus, 0, "speed")] if bonus else [])
 
@@ -117,7 +117,7 @@ def test_four_of_five_shows_the_end_line_and_pays_the_bonus_in_points_only(clien
         at += took
         tick(at)
         state = answer(client, guest, tid, state["question"]["number"], option)
-    assert state["result"] == {"correct": 4, "total": 5, "points": 40, "coins": 40, "speed": 50, "explanations": [], "message": ""}
+    assert state["result"] == {"correct": 4, "total": 5, "points": 40, "coins": 40, "speed": 50, "explanations": [], "message": "", "finished": True}
     assert totals(client, guest) == (base[0] + 40 + 50, base[1] + 40)
     # Its own row, shown apart from 008's, at the stage's multiplier; paid once however often the quiz is finished
     (row,) = speed_rows(tid)
@@ -203,7 +203,7 @@ def test_unanswered_questions_when_time_runs_out_get_no_bonus(client, admin, gue
     answer(client, guest, tid, 1, 1)
     tick(11)
     state = start(client, guest, tid)
-    assert state["result"] == {"correct": 1, "total": 3, "points": 17, "coins": 17, "speed": 20, "explanations": [], "message": ""}
+    assert state["result"] == {"correct": 1, "total": 3, "points": 17, "coins": 17, "speed": 20, "explanations": [], "message": "", "finished": True}
     # An answer after the timer is ignored
     assert answer(client, guest, tid, 2, 1)["result"]["speed"] == 20
 

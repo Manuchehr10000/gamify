@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session as DbSession
 
-from app import badges, claims, ledger, levels, photos, places, progress, settings, shared, stages
+from app import badges, claims, ledger, levels, photos, places, progress, settings, shared, stages, winners
 from app.auth import current_guest
 from app.db import get_db
 from app.models import Claim, Guest, Submission, Task
@@ -32,13 +32,19 @@ class ClaimIn(BaseModel):
 
 class ClaimOut(BaseModel):
     # claimed: place held, the photo comes next · awarded: points added · already: done before, nothing added ·
-    # stage_closed: its stage isn't on · time_up: its window has closed · limit: all its places are taken
+    # stage_closed: its stage isn't on · time_up: its window has closed · limit: all its places are taken ·
+    # game_over: the last stage has ended, nothing is sent any more
     result: str
     task: TaskOut
+    # This send did the guest's last task (app.winners): «Вы всё выполнили!»
+    finished: bool = False
 
 
 def _result(db: DbSession, guest: Guest, t: Task, result: str, mine: progress.Progress | None = None) -> ClaimOut:
-    return ClaimOut(result=result, task=task_out(db, guest, t, mine))
+    # Only a send that counted can be the last one; a repeat of one reads what the guest has done
+    done = (mine.done if mine else ledger.done(db, guest.id)) if result == "awarded" else set()
+    return ClaimOut(result=result, task=task_out(db, guest, t, mine),
+                    finished=result == "awarded" and winners.finished(done, winners.task_ids(db)))
 
 
 def _repeat(db: DbSession, guest: Guest, t: Task, c: Claim) -> ClaimOut:
@@ -111,6 +117,8 @@ def claim(task_id: int, body: ClaimIn, guest: Guest = Depends(current_guest),
         return _result(db, guest, t, "already", mine)
     # The claim's server time sets the stage
     d, now = stages.shared_day(db), stages.now()
+    if d.state == "over":
+        return _result(db, guest, t, "game_over", mine)
     if not t.active or d.current is None or t.stage_id != d.current.id:
         return _result(db, guest, t, "stage_closed", mine)
     if not _open(t, now):

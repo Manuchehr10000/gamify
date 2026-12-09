@@ -356,6 +356,7 @@ function Top({ hall, now }: { hall: HallData | null; now: number }) {
               <span className="gc-hall-board__who">
                 <span className="gc-hall-board__name">{r.name}</span>
                 {r.badges.length > 0 && <span className="gc-hall-board__badges"><BadgeIcons badges={r.badges} /></span>}
+                {r.finished && <span className="gc-hall-board__finished"><Icon name="check" size={28} />{t('rating.finished')}</span>}
                 {r.level && <span className="gc-hall-board__level">{r.level}</span>}
               </span>
               <span className={`gc-hall-board__points ${r.place <= 3 ? 'gc-score-xl' : 'gc-score-l'} gc-num`}>{r.points}</span>

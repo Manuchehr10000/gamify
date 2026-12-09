@@ -237,6 +237,9 @@ class ImportResult:
     missing: list[str] = field(default_factory=list)
     # Stages already on or over whose times in the file differ: their times stay ({number, state: running · over})
     kept: list[dict] = field(default_factory=list)
+    # Codes of the tasks that would be on with a «Лимит» after the file: the admin is warned, as no task should have
+    # one while the first to do every task win (piece 55)
+    limited: list[str] = field(default_factory=list)
 
 
 class RowError(Exception):
@@ -743,6 +746,7 @@ def import_xlsx(db: DbSession, raw: bytes, apply: bool = True, record: Recorder 
         # Refused whole: nothing of it applies, and the counts say so
         db.rollback()
         return ImportResult(failed=result.failed)
+    result.limited = sorted(code for code, task in tasks.items() if task.active and task.limit is not None)
     if not apply:
         db.rollback()
         return result

@@ -77,7 +77,7 @@ def test_any_answer_pays_the_poll_in_full_and_thanks_the_guest(client, admin, gu
     state = vote(client, guest, task["id"], 2)
     assert state["poll"] is True
     assert state["result"] == {"correct": 1, "total": 1, "points": 25, "coins": 38, "speed": None,
-                               "explanations": [], "message": FREEDOM}
+                               "explanations": [], "message": FREEDOM, "finished": True}
     assert totals(client, guest) == (base[0] + 25, base[1] + 38)
     # One vote per guest: the poll is done and a second answer changes nothing
     assert client.get(f"/api/tasks/{task['id']}", headers=guest).json()["done"] is True

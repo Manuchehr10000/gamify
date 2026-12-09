@@ -26,6 +26,8 @@ type Result = {
   items: { sheet: string; code: string; name: string; change: 'added' | 'changed' | 'hidden' }[]
   // Stages already on or over keep their times, whatever the file says
   kept: { number: number; state: 'running' | 'over' }[]
+  // Codes of the tasks that would be on with a «Лимит»: no task should have one while the first to do every task win
+  limited?: string[]
 }
 
 export function AdminTasks() {
@@ -248,6 +250,9 @@ function Preview({ preview, busy, onApply, onCancel }:
   return (
     <Card>
       <p className="gc-label">{t('tasksAdmin.preview.title')}</p>
+      {(preview.limited ?? []).length > 0 && (
+        <Callout tone="warning" icon="alert">{t('tasksAdmin.preview.limited', { codes: (preview.limited ?? []).join(', ') })}</Callout>
+      )}
       {(preview.kept ?? []).map((k) => (
         <p key={k.number} className="gc-admin-note gc-body-s">{t(`tasksAdmin.preview.kept.${k.state}`, { number: k.number })}</p>
       ))}

@@ -1,11 +1,12 @@
-"""The ranking by points: live from score_events, or the places the admin froze before the ceremony."""
+"""The ranking: the locked places of the guests who finished every task (app.winners), then the points ranking, live
+from score_events; or the places the admin froze before the ceremony."""
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from sqlalchemy import Select, func, select, text, update
 from sqlalchemy.orm import Session as DbSession
 
-from app import ledger
+from app import ledger, winners
 from app.models import Guest, ScoreEvent
 
 
@@ -31,6 +32,17 @@ class Row:
     place: int
     guest: Guest
     points: int
+    # Holds a locked place: did every task first (app.winners)
+    finished: bool = False
+
+
+def ordered(db: DbSession) -> list[tuple[int, int, bool]]:
+    """(guest_id, points, finished) best first: the locked places, then the points ranking without them."""
+    first = winners.locked(db)
+    ranked = db.execute(ranking()).all()
+    points = {gid: int(p) for gid, p in ranked}
+    return ([(gid, points.get(gid, 0), True) for gid in first]
+            + [(gid, int(p), False) for gid, p in ranked if gid not in first])
 
 
 def frozen(db: DbSession) -> bool:
@@ -42,10 +54,12 @@ def rows(db: DbSession) -> tuple[bool, list[Row]]:
     if frozen(db):
         guests = db.scalars(select(Guest).where(Guest.frozen_place.is_not(None), Guest.in_rating)
                             .order_by(Guest.frozen_place))
-        return True, [Row(g.frozen_place, g, g.frozen_points) for g in guests]
-    ranked = db.execute(ranking()).all()
-    guests = {g.id: g for g in db.scalars(select(Guest).where(Guest.id.in_([gid for gid, _ in ranked])))}
-    return False, [Row(n, guests[gid], int(points)) for n, (gid, points) in enumerate(ranked, start=1)]
+        first = set(winners.locked(db))
+        return True, [Row(g.frozen_place, g, g.frozen_points, g.id in first) for g in guests]
+    ranked = ordered(db)
+    guests = {g.id: g for g in db.scalars(select(Guest).where(Guest.id.in_([gid for gid, _, _ in ranked])))}
+    return False, [Row(n, guests[gid], points, done)
+                   for n, (gid, points, done) in enumerate(ranked, start=1)]
 
 
 class NothingToFreeze(Exception):
@@ -63,8 +77,9 @@ def freeze(db: DbSession, done: Callable[[], None]) -> None:
     if frozen(db):
         db.commit()
         return
-    places = [{"id": gid, "frozen_place": n, "frozen_points": int(points)}
-              for n, (gid, points) in enumerate(db.execute(ranking()).all(), start=1)]
+    # The locked places stay first: the freeze keeps them
+    places = [{"id": gid, "frozen_place": n, "frozen_points": points}
+              for n, (gid, points, _) in enumerate(ordered(db), start=1)]
     if not places:
         db.rollback()
         raise NothingToFreeze

@@ -203,7 +203,7 @@ function Body({ feed }: { feed: FeedData }) {
 const minutesLeft = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 60_000))
 
 // What the server answers when a send can't count
-const REFUSALS = new Set(['stage_closed', 'time_up', 'claim_lapsed', 'limit'])
+const REFUSALS = new Set(['stage_closed', 'time_up', 'claim_lapsed', 'limit', 'game_over'])
 
 function TaskCard({ task: fromFeed, stage }: { task: Task; stage: Stage }) {
   const { t } = useTranslation()
