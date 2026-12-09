@@ -68,7 +68,7 @@ def next_target(db: DbSession) -> Target | None:
                       .order_by(Task.window_start).limit(1)).first()
     if quiz:
         found.append(Target("quiz", quiz.text, quiz.window_start))
-    market = stages.market_opens_at(db)
+    market = stages.market_opens_at(db) if settings.coins_market(db) else None
     if market and market > t:
         found.append(Target("market", "", market))
     stage = db.execute(select(Stage.name, Stage.starts_at).where(Stage.active, Stage.starts_at > t)

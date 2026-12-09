@@ -171,7 +171,7 @@ export function Feed() {
         <Body feed={feed} />
       </Band>
       <Band tone="pale">
-        <NavRow to="/market" icon="bag" tone="market" label={t('feed.toMarket')} />
+        {feed.coins_market && <NavRow to="/market" icon="bag" tone="market" label={t('feed.toMarket')} />}
         <NavRow to="/app/rating" icon="trophy" label={t('feed.toRating')} />
       </Band>
     </GuestPage>

@@ -69,6 +69,10 @@ def clean():
     # The settings' defaults, as the app's start fills them
     with SessionLocal() as db:
         settings.ensure(db)
+        # The tests written before piece 053 cover coins, the market, the bonus and the penalty: they run with
+        # «Coins and market» on; test_points_only turns it off as the app starts
+        db.execute(text("UPDATE settings SET value = 1 WHERE key = 'coins_market'"))
+        db.commit()
     # Shared answers from the last test belong to a database it truncated. The hall is built fresh on every poll here,
     # so a test sees its own change at once; test_shared_answers holds it for its seconds
     settings.forget_version()

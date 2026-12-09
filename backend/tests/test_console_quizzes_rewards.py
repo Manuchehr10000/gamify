@@ -66,7 +66,8 @@ def test_time_up_gives_3_of_5_with_points_and_coins(client, admin, guest, at):
     r = client.post(f"/api/quiz/{task_id}/finish", headers=guest).json()["result"]
     assert r == {"correct": 3, "total": 5, "points": 30, "coins": 30, "speed": None, "explanations": [], "message": ""}
     assert RU["quiz"]["timeUp"] == "Время вышло"
-    assert RU["quiz"]["result"] == "{{correct}} из {{total}} · {{points}}, {{coins}}"
+    # The page puts «+30 баллов, +30 монет» in {{points}} with coins on, the points alone with them off (piece 053)
+    assert RU["quiz"]["result"] == "{{correct}} из {{total}} · {{points}}"
 
 
 def test_a_quiz_before_the_check_in_is_refused_with_its_reason(client, admin, guest, at):

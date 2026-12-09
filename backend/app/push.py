@@ -61,7 +61,7 @@ def sources(db: DbSession) -> list[Source]:
     day = list(db.scalars(select(Stage).where(Stage.active).order_by(Stage.number)))
     for s in day:
         out.append(Source(f"stage:{s.id}", "stage", s.starts_at, stage_title(s), s.message))
-    market = next((s for s in day if s.market), None)
+    market = next((s for s in day if s.market), None) if settings.number(db, "coins_market") == 1 else None
     if market:
         out.append(Source("market", "market", market.starts_at, settings.text(db, TEXT_KEYS["market"]), ""))
     quizzes = db.scalars(select(Task).join(Stage, Stage.id == Task.stage_id).where(

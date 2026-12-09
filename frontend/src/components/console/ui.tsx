@@ -1,6 +1,7 @@
 import { useLayoutEffect, type MouseEventHandler, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { coinsShown } from '../../coins'
 import { useKeptFonts } from './fonts'
 import { ICONS, splitNumber, type IconName } from './icons'
 import './console.css'
@@ -248,7 +249,7 @@ const STAR_SIZE = { s: 16, m: 20, l: 32, xl: 48 }
 
 // Points (star) or coins (coin, yellow): the number in the number face (Unbounded), the word from the language file.
 // Below zero (coins spent, or a balance a rejection took under zero) it reads with one true minus: «−30 монет»;
-// alarm turns a negative amount red (the profile's balance)
+// alarm turns a negative amount red (the profile's balance). Coins show only with «Coins and market» on
 export function Amount({ kind, count, size = 'm', signed = false, alarm = false }: {
   kind: 'points' | 'coins'
   count: number
@@ -257,6 +258,7 @@ export function Amount({ kind, count, size = 'm', signed = false, alarm = false 
   alarm?: boolean
 }) {
   const { t } = useTranslation()
+  if (kind === 'coins' && !coinsShown()) return null
   const negative = count < 0
   const text = negative ? `\u2212${t(`feed.${kind}`, { count: -count })}` : t(`${signed ? 'award' : 'feed'}.${kind}`, { count })
   const [before, num, after] = splitNumber(text)

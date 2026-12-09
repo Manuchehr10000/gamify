@@ -509,11 +509,34 @@ function Settings({ token, loggedOut, dateLocked }: TabProps & { dateLocked: boo
     }
   }
 
+  // «Coins and market» is a switch: a tick saves it at once
+  async function toggle(s: Setting, on: boolean) {
+    setError('')
+    setSaved('')
+    try {
+      await api(`/api/admin/settings/${s.key}`, { token, method: 'PUT', json: { value: on ? 1 : 0, version: s.version } })
+      setSaved(s.key)
+      load()
+    } catch (err) {
+      fail(err)
+    }
+  }
+
   if (!rows) return <p className="text-slate-500">{t('common.loading')}</p>
   return (
     <Card className="flex flex-col gap-4">
       {error && <p className="text-sm text-red-600">{error}</p>}
       {rows.map((s) => {
+        if (s.key === 'coins_market') {
+          return (
+            <label key={s.key} className="flex flex-wrap items-center gap-3 border-b border-slate-100 pb-4 text-sm font-medium">
+              <input type="checkbox" className="size-5" checked={s.value === 1} onChange={(e) => toggle(s, e.target.checked)} />
+              {label(s.key)}
+              <span className="text-xs font-normal text-slate-500">{t('settingsAdmin.coinsHint')}</span>
+              {saved === s.key && <span className="text-sm font-normal text-[#1e20b6]">{t('settingsAdmin.saved')}</span>}
+            </label>
+          )
+        }
         // From the banner on, the photo deletion date stays as announced
         const locked = dateLocked && s.key === 'photo_delete_date'
         return (

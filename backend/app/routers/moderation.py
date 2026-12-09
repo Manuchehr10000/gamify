@@ -57,6 +57,8 @@ class Queue(BaseModel):
     oldest_seconds: int | None
     # N: the page colours the oldest wait as a warning once it reaches N minutes
     warn_minutes: int
+    # «Coins and market» is on: the bonus and the penalty are offered; off, only accept and reject (retake)
+    coins_market: bool
     items: list[Item]
 
 
@@ -85,6 +87,7 @@ def queue(top20: bool = False, name: str = Depends(current_moderator), db: DbSes
         waiting=waiting,
         oldest_seconds=oldest_seconds,
         warn_minutes=settings.number(db, "moderation_warn_minutes"),
+        coins_market=settings.coins_market(db),
         items=[Item(id=sid, task=task, points=points, guest=rating.guest_name(first, last), text=text, photo=photo,
                     created_at=local(created)) for sid, task, points, first, last, text, photo, created in rows],
     )
@@ -118,6 +121,9 @@ class Decision(BaseModel):
 @router.post("/api/submissions/{submission_id}/decision")
 def decide(submission_id: int, body: DecisionIn, name: str = Depends(current_moderator),
            db: DbSession = Depends(get_db)) -> Decision:
+    if body.action in ("bonus", "penalty") and not settings.coins_market(db):
+        # With «Coins and market» off neither can add or take points
+        raise HTTPException(400, "decision_off")
     # Locked: of two moderators deciding at once, the second waits, then finds it decided
     s = db.scalar(select(Submission).where(Submission.id == submission_id).with_for_update())
     if s is None:

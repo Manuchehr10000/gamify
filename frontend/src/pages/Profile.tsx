@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
 import type { ShelfBadge } from '../badges'
+import { showCoins } from '../coins'
 import { DeletePhoto, HomeScreenGuide } from '../components/console/game'
 import { BadgeTile } from '../components/console/rewards'
 import { Amount, Band, Button, GuestPage, Loading, MessageCard, StatusChip } from '../components/console/ui'
@@ -31,6 +32,8 @@ type ProfileData = {
   points: number
   // Below zero when a rejection took back coins already spent
   coins: number
+  // The admin's «Coins and market»: off, points only and no market purchases in the history
+  coins_market: boolean
   // Every badge switched on, in the order guests see them; the ones not held are greyed with their condition
   badges: ShelfBadge[]
   history: Entry[]
@@ -49,7 +52,10 @@ export function Profile() {
     const token = tokens.get('guest')
     if (!token) return
     api<ProfileData>('/api/profile', { token })
-      .then((profile) => setState({ kind: 'ready', profile }))
+      .then((profile) => {
+        showCoins(profile.coins_market)
+        setState({ kind: 'ready', profile })
+      })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
           tokens.clear('guest')
@@ -103,7 +109,7 @@ export function Profile() {
           <p className="gc-empty gc-body">{t('profile.empty')}</p>
         ) : (
           <ul className="gc-list-group">
-            {profile.history.map((e, i) => (
+            {profile.history.filter((e) => profile.coins_market || e.kind !== 'buy').map((e, i) => (
               <li key={i}><HistoryRow entry={e} onDeleted={load} /></li>
             ))}
           </ul>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, tokens } from '../../api'
+import { coinsShown } from '../../coins'
 import { hhmm, multiplierMark, type Award, type Feed, type Stage, type Task } from '../../feed'
 import type { FeedPush } from '../../push'
 import { splitNumber, typeIcon, type IconName } from './icons'
@@ -141,7 +142,7 @@ export function DeletePhoto({ photoId, undecided, onDeleted }:
     <div className="flex flex-col gap-3">
       {asking ? (
         <InlineConfirm
-          question={t(undecided ? 'photo.confirmUndecided' : 'photo.confirm')}
+          question={t(`${undecided ? 'photo.confirmUndecided' : 'photo.confirm'}${coinsShown() ? '' : 'Points'}`)}
           busy={busy}
           onConfirm={() => void remove()}
           onCancel={() => setAsking(false)}

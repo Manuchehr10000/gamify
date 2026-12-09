@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
-from app import badges, ledger, places, stages
+from app import badges, ledger, places, settings, stages
 from app.auth import current_guest
 from app.db import get_db
 from app.guests import random_code
@@ -86,6 +86,9 @@ def _new_code(db: DbSession) -> str:
 
 @router.post("/{prize_id}/buy")
 def buy(prize_id: int, guest: Guest = Depends(current_guest), db: DbSession = Depends(get_db)) -> Market:
+    # With «Coins and market» off there is no market: a buy sent straight to the API is refused too
+    if not settings.coins_market(db):
+        raise HTTPException(409, "market_off")
     # Lock the guest first: one guest's two taps can't spend the same coins twice. The prize's lock comes last, for
     # the final count and the commit only: held for the whole buy, 100 guests rushing one prize took turns for 20 s
     db.execute(select(Guest.id).where(Guest.id == guest.id).with_for_update())

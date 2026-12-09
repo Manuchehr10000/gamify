@@ -71,6 +71,9 @@ SETTINGS: dict[str, Spec] = {
     "hall_mf_partner_every": Spec(Decimal(2), Decimal(1), Decimal(10)),
     "hall_supporters_size": Spec(Decimal(1), Decimal(1), Decimal(3)),
     "hall_supporters_every": Spec(Decimal(3), Decimal(1), Decimal(10)),
+    # «Coins and market» (1 on, 0 off): off, guests see points only, the market and its push and countdown are gone,
+    # and moderators can only accept or reject
+    "coins_market": Spec(Decimal(0), Decimal(0), Decimal(1)),
     # Pushes to phones on (1) or off (0); off, the banner still shows in open apps and on the hall screen
     "push_enabled": Spec(Decimal(1), Decimal(0), Decimal(1)),
     # The push titles per kind, in Russian; the stage push takes the stage's banner instead
@@ -129,6 +132,11 @@ def _values(db: DbSession) -> dict[str, Decimal]:
 def shared_number(db: DbSession, key: str) -> int:
     """A number setting for a guest's request, from the shared copy (app.shared): an admin save shows at once."""
     return int(shared.get(db, "settings", _values)[key])
+
+
+def coins_market(db: DbSession) -> bool:
+    """The «Coins and market» switch, from the shared copy."""
+    return shared_number(db, "coins_market") == 1
 
 
 def version(db: DbSession) -> int:

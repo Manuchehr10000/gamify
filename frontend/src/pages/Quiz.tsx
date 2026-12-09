@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
 import { Band, Button, Callout, Card, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 import { CountdownTimer, QuizQuestion } from '../components/console/rewards'
+import { coinsShown } from '../coins'
 import { DoneMessage } from '../components/console/game'
 
 type QuizState = {
@@ -142,13 +143,15 @@ export function Quiz() {
   )
 }
 
-// «3 из 5 · +30 баллов, +30 монет» (and «· +55 за скорость» on a blitz) over the quiz text, under «Время вышло» when
+// «3 из 5 · +30 баллов, +30 монет» («+30 баллов» alone with «Coins and market» off) (and «· +55 за скорость» on a blitz) over the quiz text, under «Время вышло» when
 // the clock ran out; which answers were right is never shown. A poll says «Спасибо за ответ» over what it paid.
 // Below: each question's «Пояснение», then the task's message
 function Result({ quiz, timeUp }: { quiz: QuizState; timeUp: boolean }) {
   const { t } = useTranslation()
   const r = quiz.result!
-  const amounts = { points: t('award.points', { count: r.points }), coins: t('award.coins', { count: r.coins }) }
+  const points = t('award.points', { count: r.points })
+  // With «Coins and market» off: the points alone
+  const amounts = { points: coinsShown() ? `${points}, ${t('award.coins', { count: r.coins })}` : points }
   return (
     <>
       <div className="gc-result-card gc-result-card--win" role="status">

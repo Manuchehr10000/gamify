@@ -1,4 +1,5 @@
 import type { HeldBadge } from './badges'
+import { showCoins } from './coins'
 import type { FeedPush } from './push'
 
 // multiplier: the stage's points multiplier (1 to 5 in steps of 0.5); a feed saved before it came has none
@@ -47,6 +48,8 @@ export type Feed = {
   push?: FeedPush | null
   // Task points earned: the app may ask, once per phone
   ask_push?: boolean
+  // The admin's «Coins and market»: off, points only and no market; a feed saved before it came has none
+  coins_market?: boolean
   state: 'none' | 'before' | 'running' | 'over'
   stage_count: number
   starts_at: string | null
@@ -113,7 +116,10 @@ export const cache = {
     const ended = feed.stage && Date.now() >= new Date(feed.stage.ends_at).getTime()
     return ended ? { ...feed, tasks: feed.tasks.map((t) => (t.state === 'review' ? { ...t, state: 'done' } : t)) } : feed
   },
-  saveFeed: (feed: Feed) => write(FEED_KEY, JSON.stringify(feed)),
+  saveFeed: (feed: Feed) => {
+    showCoins(feed.coins_market === true)
+    write(FEED_KEY, JSON.stringify(feed))
+  },
   task: (id: number): Task | null => cache.feed()?.tasks.find((t) => t.id === id) ?? null,
   // The stage number this phone last showed, to tell when it changed
   lastStage: (): number | null => {

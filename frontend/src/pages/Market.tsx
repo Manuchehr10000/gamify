@@ -1,9 +1,11 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Navigate } from 'react-router-dom'
 import { api, API_URL, ApiError, tokens } from '../api'
 import { InlineConfirm } from '../components/console/rewards'
 import { Amount, Band, Button, Callout, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
+import { coinsShown } from '../coins'
 import { hhmm } from '../feed'
 
 type Prize = {
@@ -24,7 +26,12 @@ const POLL_MS = 10_000
 
 type State = { kind: 'loading' } | { kind: 'loggedOut' } | { kind: 'error' } | { kind: 'ready'; market: MarketData }
 
+// With «Coins and market» off there is no market: /market opens the feed
 export function Market() {
+  return coinsShown() ? <MarketPage /> : <Navigate to="/app" replace />
+}
+
+function MarketPage() {
   const { t } = useTranslation()
   const [state, setState] = useState<State>(() => (tokens.get('guest') ? { kind: 'loading' } : { kind: 'loggedOut' }))
 

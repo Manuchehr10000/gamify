@@ -8,7 +8,8 @@ import { hhmm } from '../feed'
 
 type Item = { id: number; task: string; points: number; guest: string; text: string; photo: boolean; created_at: string }
 // warn_minutes: N, the oldest wait turns the warning colour at N minutes or more
-type Queue = { moderator: string; waiting: number; oldest_seconds: number | null; warn_minutes: number; items: Item[] }
+// coins_market: the admin's «Coins and market»; off, only Accept and Reject (a retake), no bonus or penalty
+type Queue = { moderator: string; waiting: number; oldest_seconds: number | null; warn_minutes: number; coins_market: boolean; items: Item[] }
 type Action = 'accept' | 'bonus' | 'retake' | 'penalty'
 type Decision = { result: 'decided' | 'already'; status: string; moderator: string; decided_at: string | null }
 
@@ -90,6 +91,7 @@ export function Moderate() {
             {items.map((item) => (
               <li key={item.id}>
                 <ItemCard
+                  extras={queue?.coins_market ?? false}
                   item={item}
                   token={token}
                   onDecided={() => {
@@ -107,8 +109,8 @@ export function Moderate() {
   )
 }
 
-function ItemCard({ item, token, onDecided, onLoggedOut }:
-  { item: Item; token: string; onDecided: () => void; onLoggedOut: () => void }) {
+function ItemCard({ item, extras, token, onDecided, onLoggedOut }:
+  { item: Item; extras: boolean; token: string; onDecided: () => void; onLoggedOut: () => void }) {
   const { t } = useTranslation()
   // The list shows the 400 px copy; a tap opens the full photo
   const photo = usePhoto(item.photo ? item.id : null, token, true)
@@ -163,9 +165,9 @@ function ItemCard({ item, token, onDecided, onLoggedOut }:
       ) : (
         <div className="gc-moderation-card__actions">
           <Button disabled={busy} onClick={() => decide('accept')}>{t('moderate.accept')}</Button>
-          <Button variant="outline" disabled={busy} onClick={() => decide('bonus')}>{t('moderate.bonus')}</Button>
-          <Button variant="outline" disabled={busy} onClick={() => decide('retake')}>{t('moderate.retake')}</Button>
-          <Button variant="danger" disabled={busy} onClick={() => decide('penalty')}>{t('moderate.penalty')}</Button>
+          {extras && <Button variant="outline" disabled={busy} onClick={() => decide('bonus')}>{t('moderate.bonus')}</Button>}
+          <Button variant="outline" disabled={busy} onClick={() => decide('retake')}>{t(extras ? 'moderate.retake' : 'moderate.reject')}</Button>
+          {extras && <Button variant="danger" disabled={busy} onClick={() => decide('penalty')}>{t('moderate.penalty')}</Button>}
         </div>
       )}
       {error && <Callout tone="danger">{error}</Callout>}

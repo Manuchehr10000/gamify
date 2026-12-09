@@ -100,6 +100,8 @@ class Feed(BaseModel):
     push: FeedPush | None
     # The guest has earned task points: the app may ask (once per phone, which the phone itself remembers)
     ask_push: bool
+    # «Coins and market» is on: off, the app shows points only and no way to the market
+    coins_market: bool
     state: str
     stage_count: int
     starts_at: datetime | None
@@ -295,7 +297,7 @@ def _feed(db: DbSession, guest: Guest, advance: bool) -> Feed:
             "new_level": lv.name if levels.climbed(db, guest, lv) else None,
             "new_badges": [NewBadge(code=b.code, name=b.name, rule=b.rule) for b in badges.fresh(db, guest.id)],
             "queue_size": settings.shared_number(db, "upload_queue_size"),
-            "push": _push(db), "ask_push": push.should_ask(db, guest.id)}
+            "push": _push(db), "ask_push": push.should_ask(db, guest.id), "coins_market": settings.coins_market(db)}
     first = d.stages[0].starts_at.astimezone(EVENT_TZ) if d.stages else None
     if d.current is None:
         out = Feed(**mine, state=d.state, stage_count=len(d.stages), starts_at=first, stage=None, tasks=[])
@@ -303,7 +305,9 @@ def _feed(db: DbSession, guest: Guest, advance: bool) -> Feed:
         return out
     t = stages.now()
     every = shared.tasks(db)
-    tasks = [x for x in every.values() if x.active and x.stage_id == d.current.id and _open(x, t)]
+    # With the market off, a task done by a market purchase is not shown
+    tasks = [x for x in every.values() if x.active and x.stage_id == d.current.id and _open(x, t)
+             and (mine["coins_market"] or x.method != "market")]
     v = view(db, guest, tasks)
     rotation = db.get(FeedRotation, (guest.id, d.current.id))
     # The first page load in a stage shows the top of the rotation; each later one the cards after the last shown

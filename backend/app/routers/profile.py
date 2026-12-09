@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
-from app import badges, ledger, levels
+from app import badges, ledger, levels, settings
 from app.auth import current_guest
 from app.db import get_db
 from app.models import Guest, Prize, ScoreEvent, Submission, Task
@@ -57,6 +57,8 @@ class Profile(BaseModel):
     points: int
     # Below zero when a rejection took back coins already spent
     coins: int
+    # «Coins and market» is on: off, the page shows points only and no market purchases
+    coins_market: bool
     # Every badge switched on, in the order guests see them; the page greys out the ones not held
     badges: list[ShelfBadge]
     # Newest first
@@ -110,4 +112,4 @@ def profile(guest: Guest = Depends(current_guest), db: DbSession = Depends(get_d
         else:
             entry.rejected = True
     return Profile(level=lv.name if lv else "", to_next=lv.to_next if lv else None, points=points, coins=coins,
-                   badges=[ShelfBadge(**vars(b)) for b in badges.shelf(db, guest.id)], history=history)
+                   coins_market=settings.coins_market(db), badges=[ShelfBadge(**vars(b)) for b in badges.shelf(db, guest.id)], history=history)
