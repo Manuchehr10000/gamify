@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, tokens } from '../api'
 import { splitNumber } from '../components/console/icons'
-import { Band, Button, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
+import { TextInput } from '../components/console/staff'
+import { Band, Button, Card, Checkbox, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 
 type Me = { first_name: string; consented: boolean; arrival_points: number }
 type State = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; me: Me }
@@ -45,6 +46,9 @@ export function Welcome() {
     }
   }
 
+  if (state.kind === 'ready' && !state.me.first_name) {
+    return <NameForm onDone={(me) => setState({ kind: 'ready', me })} onError={() => setState({ kind: 'error' })} />
+  }
   if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind === 'notFound' || state.kind === 'error') {
     return (
@@ -88,6 +92,46 @@ export function Welcome() {
           </div>
         </div>
       </section>
+      </Band>
+    </GuestPage>
+  )
+}
+
+// A printed card's ID has no name yet: name, surname and the consent tick tie it to this guest, once
+function NameForm({ onDone, onError }: { onDone: (me: Me) => void; onError: () => void }) {
+  const { t } = useTranslation()
+  const [first, setFirst] = useState('')
+  const [last, setLast] = useState('')
+  const [agreed, setAgreed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const ready = Boolean(first.trim() && last.trim() && agreed)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!ready || busy) return
+    setBusy(true)
+    try {
+      onDone(await api<Me>('/api/me/name', {
+        token: tokens.get('guest'),
+        json: { first_name: first.trim(), last_name: last.trim(), consent: true },
+      }))
+    } catch {
+      onError()
+    }
+  }
+
+  return (
+    <GuestPage>
+      <Band tone="royal">
+        <Card className="gc-staff-login">
+          <form onSubmit={submit} className="gc-staff-login__form" noValidate aria-busy={busy || undefined}>
+            <h1 className="gc-staff-login__title gc-display-m">{t('welcome.nameTitle')}</h1>
+            <TextInput label={t('welcome.firstName')} autoComplete="given-name" value={first} onChange={setFirst} autoFocus />
+            <TextInput label={t('welcome.lastName')} autoComplete="family-name" value={last} onChange={setLast} />
+            <Checkbox checked={agreed} onChange={setAgreed}>{t('welcome.consent')}</Checkbox>
+            <Button type="submit" busy={busy} disabled={!ready}>{t('welcome.ok')}</Button>
+          </form>
+        </Card>
       </Band>
     </GuestPage>
   )

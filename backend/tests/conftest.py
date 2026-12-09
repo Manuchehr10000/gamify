@@ -18,6 +18,7 @@ from sqlalchemy import insert, text  # noqa: E402
 from app import accounts, settings, shared  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.routers import badge as badge_route  # noqa: E402
 from app.routers import rating as hall_route  # noqa: E402
 from app.models import Badge  # noqa: E402
 
@@ -82,6 +83,8 @@ def clean():
     # test_fewer_trips shares it as the app does
     shared.forget()
     shared.SECONDS = 0
+    # Wrong ID guesses from the last test don't count against this one
+    badge_route._misses.clear()
 
 
 @pytest.fixture

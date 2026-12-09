@@ -58,6 +58,7 @@ const SAFE_SENDS = [
   /^\/api\/scan$/, // QR scan
   /^\/api\/tasks\/[^/]+\/complete$/, // link tasks
   /^\/api\/consent$/,
+  /^\/api\/me\/name$/, // a blank ID's name form: the same name again reads as done
   /^\/api\/submissions\/[^/]+\/decision$/, // the moderator's decision
   /^\/api\/push\/subscribe$/,
   /^\/api\/push\/[^/]+\/received$/,

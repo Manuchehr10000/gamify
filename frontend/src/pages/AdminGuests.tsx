@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ApiError, download, tokens } from '../api'
 import { StaffLogin } from '../components/StaffLogin'
+import { TextInput } from '../components/console/staff'
 import { AdminShell, DataTable, FileUpload } from '../components/console/admin'
 import { Button, Callout, Card } from '../components/console/ui'
 
@@ -22,6 +23,9 @@ export function AdminGuests() {
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [count, setCount] = useState('')
+  const [made, setMade] = useState<number | null>(null)
+  const [making, setMaking] = useState(false)
 
   function fail(err: unknown) {
     if (err instanceof ApiError && err.status === 401) {
@@ -72,6 +76,24 @@ export function AdminGuests() {
     })
   }
 
+  // Printed-card IDs with no name: each guest names theirs on first entry
+  async function makeBlank(e: FormEvent) {
+    e.preventDefault()
+    const n = Number(count)
+    if (!Number.isInteger(n) || n < 1 || making) return
+    setMaking(true)
+    setError('')
+    setMade(null)
+    try {
+      setMade((await api<{ made: number }>('/api/admin/guests/blank', { token, json: { count: n } })).made)
+      setCount('')
+    } catch (err) {
+      fail(err)
+    } finally {
+      setMaking(false)
+    }
+  }
+
   if (!token) return <StaffLogin role="admin" onLogin={setToken} />
 
   return (
@@ -92,6 +114,21 @@ export function AdminGuests() {
           <Button type="submit" busy={busy} disabled={!file}>{t('admin.upload')}</Button>
         </form>
       </Card>
+      <Card>
+        <form onSubmit={makeBlank} className="gc-admin-form" aria-busy={making || undefined}>
+          <p className="gc-label">{t('blankIds.title')}</p>
+          <p className="gc-admin-note gc-body-s">{t('blankIds.hint')}</p>
+          <TextInput label={t('blankIds.count')} inputMode="numeric" autoComplete="off" value={count} onChange={setCount} />
+          <Button type="submit" busy={making} disabled={!(Number(count) >= 1)}>{t('blankIds.make')}</Button>
+          <div className="gc-admin-pair">
+            <Button variant="outline" icon="download" onClick={() => download('/api/admin/guests/blank/export', token, 'blank-ids.csv').catch(fail)}>
+              {t('blankIds.download')}
+            </Button>
+            <Button variant="outline" icon="qr" to="/admin/guests/qr">{t('blankIds.qrLink')}</Button>
+          </div>
+        </form>
+      </Card>
+      {made !== null && <Callout tone="success">{t('blankIds.made', { count: made })}</Callout>}
       {/* A file with missing columns: today's message */}
       {error && <Callout tone="danger">{error}</Callout>}
       {preview && preview.failed.length > 0 && (

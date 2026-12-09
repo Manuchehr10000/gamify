@@ -1,11 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminGuests } from './pages/AdminGuests'
+import { AdminGuestsQr } from './pages/AdminGuestsQr'
 import { AdminLive } from './pages/AdminLive'
 import { AdminSettings } from './pages/AdminSettings'
 import { AdminTasks } from './pages/AdminTasks'
 import { AdminTasksQr } from './pages/AdminTasksQr'
 import { Desk } from './pages/Desk'
 import { Feed } from './pages/Feed'
+import { IdSignIn } from './pages/IdSignIn'
 import { Hall } from './pages/Hall'
 import { Market } from './pages/Market'
 import { Moderate } from './pages/Moderate'
@@ -26,8 +28,10 @@ export default function App() {
       <Route path="/app/tasks/:id" element={<TaskDetail />} />
       <Route path="/app/quiz/:id" element={<Quiz />} />
       <Route path="/app/welcome" element={<Welcome />} />
+      <Route path="/r" element={<IdSignIn />} />
       <Route path="/desk" element={<Desk />} />
       <Route path="/admin/guests" element={<AdminGuests />} />
+      <Route path="/admin/guests/qr" element={<AdminGuestsQr />} />
       <Route path="/admin/tasks" element={<AdminTasks />} />
       <Route path="/admin/tasks/qr" element={<AdminTasksQr />} />
       <Route path="/admin/live" element={<AdminLive />} />

@@ -6,5 +6,5 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Locally the API runs on :8000; on Railway the app calls VITE_API_URL instead
-  server: { proxy: { '/api': 'http://localhost:8000' } },
+  server: { proxy: { '/api': 'http://localhost:8000', '^/b/': 'http://localhost:8000' } },
 })
