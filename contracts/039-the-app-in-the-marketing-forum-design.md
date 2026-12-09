@@ -1,5 +1,5 @@
 # Contract: The app in the Marketing Forum design
-Status: on-dev
+Status: done
 Base: c335363e26
 Approved: 2026-12-05 by Manu
 Repo: gamify

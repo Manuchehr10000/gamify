@@ -1,5 +1,5 @@
 # Contract: Fast market rush
-Status: on-dev
+Status: done
 Lesson: test backend/tests/test_fast_market_rush.py
 Base: ecaac2a813
 Approved: 2026-12-06 by Manu

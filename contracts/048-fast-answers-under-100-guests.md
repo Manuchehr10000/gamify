@@ -1,5 +1,5 @@
 # Contract: Fast answers under 100 guests
-Status: on-dev
+Status: done
 Lesson: test backend/tests/test_shared_answers.py
 Base: f4ff2ee95b
 Approved: 2026-12-06 by Manu

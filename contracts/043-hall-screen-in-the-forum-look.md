@@ -1,5 +1,5 @@
 # Contract: Hall screen in the forum look
-Status: on-dev
+Status: done
 Base: 1e4e5a5126
 Tracker: https://app.notion.com/p/42dc62b4be60813796afdc8e801c8ed8
 Head: 039-the-app-in-the-marketing-forum-design

@@ -1,5 +1,5 @@
 # Contract: Forum skin, in the Marketing Forum look
-Status: on-dev
+Status: done
 Base: 7f860dda08
 Approved: 2026-12-04 by Manu
 Repo: gamify

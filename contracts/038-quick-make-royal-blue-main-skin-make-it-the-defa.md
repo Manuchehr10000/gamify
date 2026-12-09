@@ -1,5 +1,5 @@
 # Contract: Quick: make royal blue main skin — make it the default
-Status: on-dev
+Status: done
 Tracker: https://app.notion.com/p/42cc62b4be608194a1fac77c6308fb42
 Base: f15242abcf
 Approved: 2026-12-04 by Manu, in Claude Code (a quick fix, D92)

@@ -1,5 +1,5 @@
 # Contract: Forum-day fixes: load bursts, stage safety, bad input
-Status: on-dev
+Status: done
 Lesson: test backend/tests/test_forum_day_fixes.py
 Base: 986a56b838
 Approved: 2026-12-05 by Manu

@@ -1,5 +1,5 @@
 # Contract: Polls and text after a task
-Status: on-dev
+Status: done
 Base: 743755630b
 Approved: 2026-12-04 by Manu
 Repo: gamify

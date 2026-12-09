@@ -1,7 +1,7 @@
 # Build map: gamify
 
-Map of: dev at 743755630b06, 2026-12-04
-Counts: 24 tables · 63 endpoints · 18 screens
+Map of: dev at 683b5569d366, 2026-12-09
+Counts: 24 tables · 66 endpoints · 20 screens
 Counted from: FastAPI routes and Alembic or SQL migrations in backend/, React Router routes in frontend/, by the size check's own code (D15). Code it can't read isn't on this map.
 Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand, here or in Notion.
 
@@ -21,7 +21,7 @@ Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand
 - prizes: id (key), partner_id → partners, code, name, price, quantity, position, active
 - push_messages: id (key), task_id → tasks, kind, source, source_at, shift_seconds, at, title, +12 more
 - push_subscriptions: id (key), guest_id → guests, key, endpoint, p256dh, auth, active, created_at
-- questions: id (key), task_id → tasks, number, text, option1, option2, option3, option4, +1 more
+- questions: id (key), task_id → tasks, number, text, option1, option2, option3, option4, +2 more
 - quiz_attempts: id (key), guest_id → guests, task_id → tasks, stage_id → stages, started_at, finished_at, answers, correct, +3 more
 - redemptions: id (key), guest_id → guests, prize_id → prizes, code, issued_at, created_at
 - score_events: id (key), guest_id → guests, stage_id → stages, reverses_id → score_events, reason, points, created_at, coins, +3 more
@@ -30,14 +30,14 @@ Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand
 - staff: id (key), name, role, secret_hash, created_at, active
 - stages: id (key), number, name, starts_at, ends_at, message, market, active, +2 more
 - submissions: id (key), guest_id → guests, task_id → tasks, photo, text, created_at, status, moderator, +4 more
-- tasks: id (key), stage_id → stages, requires_task_id → tasks, partner_id → partners, code, type, text, points, +15 more
+- tasks: id (key), stage_id → stages, requires_task_id → tasks, partner_id → partners, code, type, text, points, +16 more
 
 ## Endpoints
 
-- backend/app/routers/admin.py: GET /api/admin/guests/export, POST /api/admin/guests/import, POST /api/admin/guests/import/preview
+- backend/app/routers/admin.py: GET /api/admin/guests/blank/export, GET /api/admin/guests/export, POST /api/admin/guests/blank, POST /api/admin/guests/import, POST /api/admin/guests/import/preview
 - backend/app/routers/admin_settings.py: DELETE /api/admin/lists/{kind}/{row_id}, GET /api/admin/lists/{kind}, GET /api/admin/log, GET /api/admin/log/export, GET /api/admin/settings, POST /api/admin/lists/{kind}, POST /api/admin/partners/{partner_id}/logo, PUT /api/admin/lists/{kind}/{row_id}, PUT /api/admin/settings/{key}
 - backend/app/routers/admin_tasks.py: GET /api/admin/stages, GET /api/admin/tasks/export, GET /api/admin/tasks/qr, POST /api/admin/stages/advance, POST /api/admin/tasks/import, POST /api/admin/tasks/import/preview
-- backend/app/routers/badge.py: GET /api/me, GET /b/{code}, POST /api/consent
+- backend/app/routers/badge.py: GET /api/me, GET /b/{code}, POST /api/consent, POST /api/me/name
 - backend/app/routers/claims.py: DELETE /api/submissions/{submission_id}/photo, POST /api/claims/{claim_id}/files, POST /api/tasks/{task_id}/claim
 - backend/app/routers/desk.py: GET /api/desk/guests/, POST /api/desk/guests/
 - backend/app/routers/feed.py: GET /api/feed, GET /api/tasks/{task_id}, POST /api/feed/next, POST /api/scan, POST /api/tasks/{task_id}/complete
@@ -55,7 +55,7 @@ Claude Code rebuilds this file at every /mg-ship-kit:done. Never edit it by hand
 
 ## Screens
 
-- frontend/src/App.tsx: *, /admin/guests, /admin/live, /admin/settings, /admin/tasks, /admin/tasks/qr, /app, /app/profile, /app/quiz/:id, /app/rating, /app/tasks/:id, /app/welcome, /desk, /hall, /market, /moderate, /q/:code, /stand/:code
+- frontend/src/App.tsx: *, /admin/guests, /admin/guests/qr, /admin/live, /admin/settings, /admin/tasks, /admin/tasks/qr, /app, /app/profile, /app/quiz/:id, /app/rating, /app/tasks/:id, /app/welcome, /desk, /hall, /market, /moderate, /q/:code, /r, /stand/:code
 
 ## Decisions and gaps
 
@@ -66,8 +66,8 @@ Written by Claude, not counted: the only part of this map that can be wrong.
 - Photos and their 400 px thumbnails are stored as bytes in Postgres (submissions.photo / thumb), not in object storage; the phone redraws them to 1600 px and the server only strips metadata (no image library).
 - Staff accounts live hashed in the staff table, seeded once from DESK_PIN, ADMIN_PASSWORD, STAND_PIN and MODERATORS when the table is empty; after that those env values are ignored, and a PIN or password alone identifies the account.
 - Background work runs from a Cloudflare cron every minute calling POST /api/jobs/run with JOBS_SECRET; `app/jobs.py` runs each job in turn under a Postgres advisory lock and logs it in job_runs. The Worker secret JOBS_ON=off cuts that to one run at 00:00 UTC so the container and Neon can sleep; uptime checks use GET /api/health, which never touches the database.
-- Each environment runs one basic container instance (max_instances 1 in deploy/wrangler.jsonc), so the backend assumes a single instance.
+- Each environment runs one container (max_instances 1 in deploy/wrangler.jsonc): guests' requests read what the admin sets through `app/shared.py`, a 2 s in-memory copy that `settings.bump` clears when an admin save commits, which is only right with one instance.
 - When the container drops a request, the Worker resends it once only for GET/HEAD and the sends in SAFE_SENDS (deploy/src/index.ts); every other send shows the error, so it can never run twice.
-- Event times use a fixed UTC+5 zone (`stages.EVENT_TZ`), not a setting.
-- Gap: the frontend has no tests; only the backend has a pytest suite.
-- Gap: backend/.env.example holds a real-looking VAPID_PRIVATE_KEY value instead of a placeholder (flagged by the setup history scan).
+- Event times use a fixed UTC+5 zone (`stages.EVENT_TZ`), not a setting; the setting «Coins and market» (`coins_market`, off by default) hides coins, the market and market tasks, leaving a points-only game.
+- Gap: the frontend has no tests (only the backend has a pytest suite), and backend/.env.example holds a real-looking VAPID_PRIVATE_KEY instead of a placeholder.
+- Guests sign in by the ID in their link or QR (/b/{code}, or typed at /r): blank IDs printed ahead get a name on first sign-in, and unnamed guests stay out of the rating.
