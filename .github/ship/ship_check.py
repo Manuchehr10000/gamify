@@ -44,6 +44,11 @@ Subcommands (run from the project root, or pass --root):
   map-copy-check compare the build map's Notion copy with the repo file (exit codes as copy-check)
   map-copy-mark record that the Notion copy now matches the map
   link-map    store the build map's Notion sub-page in ship.json
+  rules-status does this project have special rules (ship.rules.md, D104), and does their Notion copy need writing
+  rules-render print the exact Notion text for the special rules' read-only copy
+  rules-copy-check compare the special rules' Notion copy with the repo file (exit codes as copy-check)
+  rules-copy-mark record that the Notion copy now matches the special rules
+  link-rules  store the special rules' Notion sub-page in ship.json
   env-check   exit 1 when a commit carries an env file (.env, .env.*; the example files are allowed)
   secret-scan  scan new commits for secrets with gitleaks: the push gate (every branch) and GitHub run it (D67–D70)
   secret-allow the owner's one-line clearing of a false alarm, written to .gitleaksignore (D68)
@@ -104,7 +109,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-KIT_VERSION = "0.18.6"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
+KIT_VERSION = "0.19.1"  # keep equal to plugins/mg-ship-kit/.claude-plugin/plugin.json
 CONFIG = "ship.json"
 CONTRACTS = "contracts"
 SYNC_FILE = "notion-sync.json"  # in .ship/ (git-ignored): hash of the repo text last copied to the tracker
@@ -130,7 +135,9 @@ GITLEAKS_HINT = (f"install gitleaks {GITLEAKS_VERSION} once on this machine: `br
                  "put on your PATH")
 ALLOW_MARK = "# allowed "  # the line secret-allow writes above each fingerprint
 PROJECT_CI_DIRS = (".github/workflows/", ".github/actions/")  # code GitHub runs: product code unless the kit's own
-BOOKKEEPING_FILES = ("ship.json", "CLAUDE.md", ".gitignore", CLOUD_SETTINGS, GITLEAKS_IGNORE)
+RULES_FILE = "ship.rules.md"  # the project's special rules, at the repo root next to ship.json (D104)
+RULES_SYNC_KEY = "special-rules"  # in .ship/notion-sync.json, next to the contracts' copies
+BOOKKEEPING_FILES = ("ship.json", "CLAUDE.md", ".gitignore", CLOUD_SETTINGS, GITLEAKS_IGNORE, RULES_FILE)
 KIT_MARKETPLACE = "ship-kit"  # the name in .claude-plugin/marketplace.json
 ENV_EXAMPLES = (".env.example", ".env.sample", ".env.template")  # env files that hold no secrets: these may be committed
 GITIGNORE_ENV = [".env", ".env.*"] + [f"!{n}" for n in ENV_EXAMPLES]  # the lines setup adds to .gitignore
@@ -4867,6 +4874,91 @@ def cmd_map_copy_mark(args) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- special rules (D104)
+def special_rules(root: Path, cfg: dict) -> tuple[Path | None, str]:
+    """(the file, its text) of this project's special rules, or (None, ""). The file sits at the repo root; a repo
+    that lives inside the project's workspace folder reads the workspace's file, when both are on the same tracker."""
+    own = root / RULES_FILE
+    if own.is_file():
+        return own, own.read_text(encoding="utf-8").strip()
+    page = (cfg.get("tracker") or {}).get("page")
+    up = root.parent / RULES_FILE
+    if page and up.is_file() and (root.parent / CONFIG).is_file():
+        try:
+            theirs = (json.loads((root.parent / CONFIG).read_text()).get("tracker") or {}).get("page")
+        except (ValueError, AttributeError):
+            theirs = None
+        if theirs == page:
+            return up, up.read_text(encoding="utf-8").strip()
+    return None, ""
+
+
+def own_rules(root: Path) -> str:
+    """The special rules this repo holds; only the repo that holds the file writes its Notion copy."""
+    f = root / RULES_FILE
+    if not f.is_file():
+        die(f"This repo holds no {RULES_FILE}. The special rules' copy is written from the repo that holds the file.")
+    return f.read_text(encoding="utf-8")
+
+
+def cmd_rules_status(args) -> int:
+    root = Path(args.root).resolve()
+    cfg = load_config(root)
+    f, text = special_rules(root, cfg)
+    if not f:
+        page = cfg.get("rules_page")
+        print(f"special rules: none here; the project's are on {page}" if page else "special rules: none")
+        return 3
+    print(f"special rules: {f} ({len(text.splitlines())} lines)")
+    if f.parent != root:
+        print("copy: written from the repo that holds the file, not from here")
+    elif not cfg.get("rules_page"):
+        print("copy: no Notion page linked yet → create the 'Special rules' sub-page and run `link-rules`")
+    elif load_sync(root).get(RULES_SYNC_KEY) != copy_hash(text):
+        print("copy: refresh → write the Notion copy (rules-copy-check, rules-render, rules-copy-mark)")
+    else:
+        print("copy: in step")
+    return 0
+
+
+def cmd_rules_render(args) -> int:
+    root = Path(args.root).resolve()
+    sys.stdout.write(render_copy(RULES_FILE, own_rules(root),
+                                 "Chat reads it before every job; the owner changes it through Claude Code."))
+    return 0
+
+
+def cmd_rules_copy_check(args) -> int:
+    root = Path(args.root).resolve()
+    text = own_rules(root)
+    notion = Path(args.notion).read_text(encoding="utf-8")
+    return copy_verdict(copy_hash(notion), copy_hash(text), load_sync(root).get(RULES_SYNC_KEY))
+
+
+def cmd_rules_copy_mark(args) -> int:
+    root = Path(args.root).resolve()
+    text = own_rules(root)
+    data = load_sync(root)
+    data[RULES_SYNC_KEY] = copy_hash(text)
+    save_sync(root, data)
+    print("special rules: Notion copy recorded")
+    return 0
+
+
+def cmd_link_rules(args) -> int:
+    root = Path(args.root).resolve()
+    cfg = load_config(root)
+    if not re.match(r"^https://(www\.|app\.)?notion\.(so|com)/", args.page):
+        die("--page must be the Notion link of the Special rules sub-page.")
+    if cfg.get("rules_page") == args.page:
+        print(f"special rules page already linked: {args.page}")
+        return 0
+    cfg["rules_page"] = args.page
+    save_config(root, cfg)
+    print(f"linked the special rules page in {CONFIG}: {args.page}")
+    return 0
+
+
 def cmd_link_map(args) -> int:
     root = Path(args.root).resolve()
     cfg = load_config(root)
@@ -4948,6 +5040,10 @@ def main(argv: list[str] | None = None) -> int:
         if name == "map-copy-check":
             p.add_argument("--notion", required=True)
     p = sub.add_parser("link-map"); p.add_argument("--page", required=True)
+    for name in ("rules-status", "rules-render", "rules-copy-mark"):  # the project's special rules (D104)
+        sub.add_parser(name)
+    p = sub.add_parser("rules-copy-check"); p.add_argument("--notion", required=True)
+    p = sub.add_parser("link-rules"); p.add_argument("--page", required=True)
     for name in ("check", "size", "leftovers"):
         p = sub.add_parser(name); p.add_argument("--contract"); p.add_argument("--json", action="store_true")
         if name == "leftovers":
@@ -4996,6 +5092,9 @@ def main(argv: list[str] | None = None) -> int:
                 "secret-allow": cmd_secret_allow, "adopt": cmd_adopt, "lesson": cmd_lesson, "map": cmd_map,
                 "map-status": cmd_map_status, "map-render": cmd_map_render, "map-copy-check": cmd_map_copy_check,
                 "map-copy-mark": cmd_map_copy_mark, "link-map": cmd_link_map, "next-pick": cmd_next_pick,
+                "rules-status": cmd_rules_status, "rules-render": cmd_rules_render,
+                "rules-copy-check": cmd_rules_copy_check, "rules-copy-mark": cmd_rules_copy_mark,
+                "link-rules": cmd_link_rules,
                 "sync-dev": cmd_sync_dev, "claim-check": cmd_claim_check}
     if args.cmd in handlers:
         return handlers[args.cmd](args)
