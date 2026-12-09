@@ -1,5 +1,5 @@
 # Contract: Points only
-Status: building
+Status: on-dev
 Base: 6e387e528f
 Approved: 2026-12-07 by Manu
 Repo: gamify
