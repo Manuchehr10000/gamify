@@ -1,5 +1,5 @@
 # Contract: ID sign-in
-Status: building
+Status: on-dev
 Base: c9414b7d8f
 Approved: 2026-12-09 by Manu
 Repo: gamify
