@@ -1,5 +1,5 @@
 # Contract: Winners
-Status: building
+Status: on-dev
 Base: fc3369ab72
 Approved: 2026-12-07 by Manu
 Repo: gamify
