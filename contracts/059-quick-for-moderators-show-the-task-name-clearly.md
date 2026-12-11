@@ -1,5 +1,5 @@
 # Contract: Quick: For moderators show the task name clearly so they understand what they are approving or rejecting.
-Status: building
+Status: on-dev
 Tracker: https://app.notion.com/p/433c62b4be6081049295ff7845d96b5f
 Base: 6a2dbbd540
 Approved: 2026-12-11 by Manu, in Claude Code (a quick fix, D92)
