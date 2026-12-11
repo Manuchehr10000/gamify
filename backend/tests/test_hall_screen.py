@@ -145,8 +145,9 @@ def test_an_admin_switches_from_admin_live_and_the_hall_reads_it(client, admin):
     assert RU["hallScreen"]["title"] == "Экран в зале"
     assert [RU["hallScreen"]["modes"][m] for m in ("auto", "live", "logos", "pause")] == [
         "Авто", "Эфир сейчас", "Только логотипы", "Пауза"]
-    for page in ("Moderate.tsx", "AdminLive.tsx"):
-        assert "<HallSwitch" in (FRONTEND / "pages" / page).read_text("utf-8")
+    # Only the admin switches the hall screen from a page; the moderator's page has no switch (058)
+    assert "<HallSwitch" in (FRONTEND / "pages" / "AdminLive.tsx").read_text("utf-8")
+    assert "<HallSwitch" not in (FRONTEND / "pages" / "Moderate.tsx").read_text("utf-8")
 
 
 def test_a_guest_or_a_logged_out_browser_cannot_switch(client, guest):  # noqa: F811

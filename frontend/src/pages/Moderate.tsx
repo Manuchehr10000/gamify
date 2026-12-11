@@ -2,30 +2,29 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, api, blob, tokens } from '../api'
 import { LogoutButton, StaffLogin } from '../components/StaffLogin'
-import { HallSwitch, StatTile } from '../components/console/staff'
-import { Amount, Band, Button, Callout, Checkbox, Loading, MessageCard, Spinner, StaffPage } from '../components/console/ui'
+import { StatTile } from '../components/console/staff'
+import { Amount, Band, Button, Callout, Loading, MessageCard, Spinner, StaffPage } from '../components/console/ui'
 import { hhmm } from '../feed'
 
 type Item = { id: number; task: string; points: number; guest: string; text: string; photo: boolean; created_at: string }
 // warn_minutes: N, the oldest wait turns the warning colour at N minutes or more
-// coins_market: the admin's «Coins and market»; off, only Accept and Reject (a retake), no bonus or penalty
-type Queue = { moderator: string; waiting: number; oldest_seconds: number | null; warn_minutes: number; coins_market: boolean; items: Item[] }
-type Action = 'accept' | 'bonus' | 'retake' | 'penalty'
+type Queue = { moderator: string; waiting: number; oldest_seconds: number | null; warn_minutes: number; items: Item[] }
+// The moderator only accepts or rejects (a retake): no bonus or penalty, whatever «Coins and market» says
+type Action = 'accept' | 'retake'
 type Decision = { result: 'decided' | 'already'; status: string; moderator: string; decided_at: string | null }
 
 // A guest's photo shows up within 10 seconds
 const POLL_MS = 5_000
 
-// The moderator's tablet: unchecked photos and texts, newest first, each decided once
+// The moderator's tablet: the queue counters, then unchecked photos and texts, newest first, each decided once
 export function Moderate() {
   const { t } = useTranslation()
   const [token, setToken] = useState(tokens.get('moderator'))
   const [queue, setQueue] = useState<Queue | null>(null)
-  const [top20, setTop20] = useState(false)
   const [error, setError] = useState(false)
   // Decided here: kept off the list even if a poll that started before the decision brings them back
   const [decided, setDecided] = useState<ReadonlySet<number>>(new Set())
-  // Only the latest request may fill the list: an answer for the old filter can arrive after «Топ-20» is switched
+  // Only the latest request may fill the list: a slow poll can answer after a newer one
   const latest = useRef(0)
 
   const logOut = useCallback(() => {
@@ -37,7 +36,7 @@ export function Moderate() {
     if (!token) return
     const mine = ++latest.current
     try {
-      const q = await api<Queue>(`/api/moderation/queue${top20 ? '?top20=true' : ''}`, { token })
+      const q = await api<Queue>('/api/moderation/queue', { token })
       if (mine !== latest.current) return
       setQueue(q)
       setError(false)
@@ -45,7 +44,7 @@ export function Moderate() {
       if (err instanceof ApiError && err.status === 401) logOut()
       else if (mine === latest.current) setError(true)
     }
-  }, [token, top20, logOut])
+  }, [token, logOut])
 
   useEffect(() => {
     // The first load and the timer both refresh the queue from outside React's render
@@ -67,7 +66,6 @@ export function Moderate() {
   return (
     <StaffPage role={t('staff.moderatorTitle')} aside={<LogoutButton role="moderator" token={token} onDone={() => setToken(null)} />} wide>
       <Band tone="royal" top title={queue?.moderator ?? t('staff.moderatorTitle')}>
-        <Checkbox checked={top20} onChange={setTop20}>{t('moderate.top20')}</Checkbox>
         {queue && (
           <div className="gc-moderate-stats">
             <StatTile label={t('live.waiting')} value={queue.waiting} />
@@ -80,7 +78,6 @@ export function Moderate() {
             )}
           </div>
         )}
-        <HallSwitch token={token} onLoggedOut={logOut} />
       </Band>
       <Band tone="white">
         {error && <Callout tone="danger">{t('common.error')}</Callout>}
@@ -91,7 +88,6 @@ export function Moderate() {
             {items.map((item) => (
               <li key={item.id}>
                 <ItemCard
-                  extras={queue?.coins_market ?? false}
                   item={item}
                   token={token}
                   onDecided={() => {
@@ -109,8 +105,8 @@ export function Moderate() {
   )
 }
 
-function ItemCard({ item, extras, token, onDecided, onLoggedOut }:
-  { item: Item; extras: boolean; token: string; onDecided: () => void; onLoggedOut: () => void }) {
+function ItemCard({ item, token, onDecided, onLoggedOut }:
+  { item: Item; token: string; onDecided: () => void; onLoggedOut: () => void }) {
   const { t } = useTranslation()
   // The list shows the 400 px copy; a tap opens the full photo
   const photo = usePhoto(item.photo ? item.id : null, token, true)
@@ -165,9 +161,7 @@ function ItemCard({ item, extras, token, onDecided, onLoggedOut }:
       ) : (
         <div className="gc-moderation-card__actions">
           <Button disabled={busy} onClick={() => decide('accept')}>{t('moderate.accept')}</Button>
-          {extras && <Button variant="outline" disabled={busy} onClick={() => decide('bonus')}>{t('moderate.bonus')}</Button>}
-          <Button variant="outline" disabled={busy} onClick={() => decide('retake')}>{t(extras ? 'moderate.retake' : 'moderate.reject')}</Button>
-          {extras && <Button variant="danger" disabled={busy} onClick={() => decide('penalty')}>{t('moderate.penalty')}</Button>}
+          <Button variant="outline" disabled={busy} onClick={() => decide('retake')}>{t('moderate.reject')}</Button>
         </div>
       )}
       {error && <Callout tone="danger">{error}</Callout>}

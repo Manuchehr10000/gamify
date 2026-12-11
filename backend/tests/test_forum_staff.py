@@ -26,8 +26,16 @@ def test_the_login_card_sits_under_the_same_top_bar():
 def test_counts_and_waits_are_big_yellow_numbers_on_the_royal_band():
     moderate = (PAGES / "Moderate.tsx").read_text("utf-8")
     royal = moderate[moderate.index('<Band tone="royal"'):moderate.index('<Band tone="white">')]
-    assert "<StatTile" in royal and "<HallSwitch" in royal
+    # The moderator sees only the queue counters: no hall switch, no «Топ-20» filter (058)
+    assert "<StatTile" in royal and "<HallSwitch" not in moderate and "<Checkbox" not in moderate
     num = re.search(r"^\.gc-band \.gc-stat-tile__num \{[^}]*\}", CSS, re.M).group(0)
     assert "font-family: var(--font-score)" in num and "color: var(--pill)" in num
     # The moderation grid keeps its wide column
     assert ".gc-page--wide .gc-band__col { max-width: var(--admin-max); }" in CSS
+
+
+def test_the_moderator_card_has_only_accept_and_reject():
+    # Bonus and penalty never show to the moderator, whatever «Coins and market» says (058)
+    moderate = (PAGES / "Moderate.tsx").read_text("utf-8")
+    assert "decide('accept')" in moderate and "decide('retake')" in moderate
+    assert "'bonus'" not in moderate and "'penalty'" not in moderate
