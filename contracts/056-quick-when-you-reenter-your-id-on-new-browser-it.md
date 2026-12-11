@@ -1,5 +1,5 @@
 # Contract: Quick: when you reenter your ID on new browser it shows +10 new point screen
-Status: building
+Status: on-dev
 Tracker: https://app.notion.com/p/433c62b4be6081d68ab4d7650e255872
 Base: 1a1c71e2f4
 Approved: 2026-12-11 by Manu, in Claude Code (a quick fix, D92)
