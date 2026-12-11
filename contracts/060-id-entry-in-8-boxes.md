@@ -1,5 +1,5 @@
 # Contract: ID entry in 8 boxes
-Status: building
+Status: on-dev
 Base: 067e215e9b
 Approved: 2026-12-11 by Manu
 Repo: gamify
