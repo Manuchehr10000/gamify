@@ -5,11 +5,13 @@ import App from './App.tsx'
 import { fontsReady } from './components/console/fonts'
 import './i18n'
 import './index.css'
-import { takeLoginFromAddress } from './push'
+import { signInIfNoLogin, takeLoginFromAddress } from './push'
 import { resumeUploads } from './uploads'
 
 // The Home Screen app's first opening: the login came in the address
 takeLoginFromAddress()
+// No login at all (a Home Screen app added from a page without one): type the badge ID once
+signInIfNoLogin()
 
 // The first paint is already in the app's faces
 fontsReady().then(() => createRoot(document.getElementById('root')!).render(

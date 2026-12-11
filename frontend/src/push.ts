@@ -80,6 +80,22 @@ export function takeLoginFromAddress() {
   window.history.replaceState(null, '', window.location.pathname + window.location.search)
 }
 
+// A guest page with no login goes to /r to type the badge ID. The Home Screen app has its own storage, so when it was
+// added from a page without #token (the welcome page, or the feed after the guide closed) it opens here signed out;
+// without this it showed «Бейдж не найден» with no way on. A bad badge link (?error=badge) still shows its message
+export function signInIfNoLogin() {
+  const path = window.location.pathname
+  if (!(path.startsWith('/app') || path === '/market') || window.location.search.includes('error=')) return
+  // /app/welcome keeps the badge link's login itself, after this runs
+  if (new URLSearchParams(window.location.hash.slice(1)).get('token')) return
+  try {
+    if (tokens.get('guest')) return
+  } catch {
+    return
+  }
+  window.location.replace('/r')
+}
+
 // Each push's banner shows once on this phone
 export function firstSight(id: number): boolean {
   let seen: number[] = []
