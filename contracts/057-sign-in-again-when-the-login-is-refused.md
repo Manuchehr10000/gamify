@@ -1,5 +1,5 @@
 # Contract: Sign in again when the login is refused
-Status: building
+Status: on-dev
 Base: b44b7e2575
 Approved: 2026-12-11 by Yakub, in Claude Code ("залей и задеплой")
 Repo: gamify
