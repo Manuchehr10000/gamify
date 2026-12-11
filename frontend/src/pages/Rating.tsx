@@ -6,6 +6,7 @@ import { splitNumber } from '../components/console/icons'
 import { Band, Callout, GuestPage, Loading, MessageCard } from '../components/console/ui'
 import type { Rating as RatingData } from '../rating'
 import { useConfigVersion } from '../version'
+import { signInAgain } from '../push'
 
 type State = { kind: 'loading' } | { kind: 'loggedOut' } | { kind: 'error' } | { kind: 'ready'; rating: RatingData }
 
@@ -20,8 +21,7 @@ export function Rating() {
       .then((rating) => setState({ kind: 'ready', rating }))
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
-          tokens.clear('guest')
-          setState({ kind: 'loggedOut' })
+          signInAgain()
         } else {
           setState((s) => (s.kind === 'ready' ? s : { kind: 'error' }))
         }

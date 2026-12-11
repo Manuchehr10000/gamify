@@ -5,6 +5,7 @@ import { api, ApiError, tokens } from '../api'
 import { ResultCard } from '../components/console/game'
 import { Band, GuestPage, Loading, MessageCard } from '../components/console/ui'
 import type { Award } from '../feed'
+import { signInAgain } from '../push'
 
 type State =
   | { kind: 'loading' }
@@ -26,8 +27,7 @@ export function Scan() {
       .then((award) => setState({ kind: 'done', award }))
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
-          tokens.clear('guest')
-          setState({ kind: 'message', text: t('welcome.notFound') })
+          signInAgain()
         } else if (err instanceof ApiError && err.status === 404) {
           setState({ kind: 'notFound' })
         } else {

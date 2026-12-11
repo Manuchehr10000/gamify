@@ -85,7 +85,7 @@ export function takeLoginFromAddress() {
 // without this it showed «Бейдж не найден» with no way on. A bad badge link (?error=badge) still shows its message
 export function signInIfNoLogin() {
   const path = window.location.pathname
-  if (!(path.startsWith('/app') || path === '/market') || window.location.search.includes('error=')) return
+  if (!(path.startsWith('/app') || path.startsWith('/q/') || path === '/market') || window.location.search.includes('error=')) return
   // /app/welcome keeps the badge link's login itself, after this runs
   if (new URLSearchParams(window.location.hash.slice(1)).get('token')) return
   try {
@@ -93,6 +93,13 @@ export function signInIfNoLogin() {
   } catch {
     return
   }
+  window.location.replace('/r')
+}
+
+// A login the server no longer knows (its session ended, or the ID was reset): forget it and type the badge ID again,
+// instead of a dead end on «Бейдж не найден»
+export function signInAgain() {
+  tokens.clear('guest')
   window.location.replace('/r')
 }
 

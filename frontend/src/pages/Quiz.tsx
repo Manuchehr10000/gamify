@@ -6,6 +6,7 @@ import { Band, Button, Callout, Card, GuestPage, Icon, Loading, MessageCard } fr
 import { CountdownTimer, QuizQuestion } from '../components/console/rewards'
 import { coinsShown } from '../coins'
 import { DoneMessage, Finished } from '../components/console/game'
+import { signInAgain } from '../push'
 
 type QuizState = {
   // A poll: any answer counts, and the result thanks the guest instead of counting right answers
@@ -61,7 +62,8 @@ export function Quiz() {
     try {
       show(await api<QuizState>(`/api/quiz/${id}/${path}`, { token: tokens.get('guest'), method: 'POST', json }))
     } catch (err) {
-      if (err instanceof ApiError && err.status === 403) setState({ kind: 'error', message: t('quiz.checkInFirst'), locked: true })
+      if (err instanceof ApiError && err.status === 401) signInAgain()
+      else if (err instanceof ApiError && err.status === 403) setState({ kind: 'error', message: t('quiz.checkInFirst'), locked: true })
       else if (err instanceof ApiError && err.status === 404) setState({ kind: 'error', message: t('quiz.missing') })
       else if (err instanceof ApiError && err.status === 409) {
         setState({ kind: 'error', message: t(err.detail === 'limit' ? 'quiz.limit' : err.detail === 'game_over' ? 'award.gameOver' : 'quiz.unavailable') })

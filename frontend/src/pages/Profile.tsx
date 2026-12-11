@@ -6,7 +6,7 @@ import { showCoins } from '../coins'
 import { DeletePhoto, HomeScreenGuide } from '../components/console/game'
 import { BadgeTile } from '../components/console/rewards'
 import { Amount, Band, Button, GuestPage, Loading, MessageCard, StatusChip } from '../components/console/ui'
-import { needsHomeScreen, useLoginInAddress } from '../push'
+import { needsHomeScreen, signInAgain, useLoginInAddress } from '../push'
 import { useConfigVersion } from '../version'
 
 type Entry = {
@@ -61,8 +61,7 @@ export function Profile() {
       })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
-          tokens.clear('guest')
-          setState({ kind: 'loggedOut' })
+          signInAgain()
         } else {
           setState((s) => (s.kind === 'ready' ? s : { kind: 'error' }))
         }

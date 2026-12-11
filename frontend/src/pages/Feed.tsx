@@ -6,7 +6,7 @@ import { HomeScreenGuide, LevelUp, MultiplierCorner, PushAsk, PushBanner, Reward
 import { badgeIcon, type IconName } from '../components/console/icons'
 import { Band, Callout, GuestPage, Loading, MessageCard, NavRow, StatusChip } from '../components/console/ui'
 import { cache, feedPath, hhmm, multiplierMark, type Feed as FeedData, type Stage, type Task } from '../feed'
-import { closeGuide, enablePush, firstSight, guideClosed, markAsked, mayAsk, needsHomeScreen, useLoginInAddress, type FeedPush } from '../push'
+import { closeGuide, enablePush, firstSight, guideClosed, markAsked, mayAsk, needsHomeScreen, signInAgain, useLoginInAddress, type FeedPush } from '../push'
 import { forgetUpload, isWaiting, onSent, useUpload } from '../uploads'
 import { useConfigVersion } from '../version'
 
@@ -61,8 +61,7 @@ export function Feed() {
       setState({ kind: 'ready', feed, offline: false })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        tokens.clear('guest')
-        setState({ kind: 'loggedOut' })
+        signInAgain()
         return
       }
       const saved = cache.feed()

@@ -7,6 +7,7 @@ import { Band, Button, Callout, Card, Checkbox, GuestPage, Icon, Loading, Messag
 import { cache, type Award, type Task } from '../feed'
 import { forgetUpload, isWaiting, prepare, send, useUpload, type Upload } from '../uploads'
 import { useConfigVersion } from '../version'
+import { signInAgain } from '../push'
 
 type State = { kind: 'loading' } | { kind: 'missing' } | { kind: 'ready'; task: Task }
 
@@ -245,7 +246,8 @@ export function TaskDetail() {
     api<Task>(`/api/tasks/${id}`, { token: tokens.get('guest') })
       .then((task) => setState({ kind: 'ready', task }))
       .catch((err) => {
-        if (err instanceof ApiError) setState({ kind: 'missing' })
+        if (err instanceof ApiError && err.status === 401) signInAgain()
+        else if (err instanceof ApiError) setState({ kind: 'missing' })
         // Offline: keep the feed's copy if there is one
         else setState((s) => (s.kind === 'loading' ? { kind: 'missing' } : s))
       })

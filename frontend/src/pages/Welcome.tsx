@@ -5,6 +5,7 @@ import { api, ApiError, tokens } from '../api'
 import { splitNumber } from '../components/console/icons'
 import { TextInput } from '../components/console/staff'
 import { Band, Button, Card, Checkbox, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
+import { signInAgain } from '../push'
 
 type Me = { first_name: string; consented: boolean; arrival_points: number }
 type State = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; me: Me; fresh?: boolean }
@@ -30,8 +31,7 @@ export function Welcome() {
       .then((me) => setState({ kind: 'ready', me }))
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
-          tokens.clear('guest')
-          setState({ kind: 'notFound' })
+          signInAgain()
         } else {
           setState({ kind: 'error' })
         }

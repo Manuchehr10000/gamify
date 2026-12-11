@@ -549,3 +549,15 @@ def test_a_home_screen_app_with_no_login_asks_for_the_badge_id():
     assert "window.location.replace('/r')" in sign_in and "error=" in sign_in and "get('token')" in sign_in
     main = (SRC / "main.tsx").read_text("utf-8")
     assert main.index("takeLoginFromAddress()\n") < main.index("signInIfNoLogin()\n")
+
+
+def test_a_login_the_server_refuses_asks_for_the_badge_id_again():
+    # A session the server no longer knows (ended, or the ID reset) showed «Бейдж не найден» with no way on. Every
+    # guest page now forgets the login and opens /r on a 401
+    again = PUSH_TS[PUSH_TS.index("export function signInAgain"):]
+    again = again[:again.index("\n}\n")]
+    assert "tokens.clear('guest')" in again and "window.location.replace('/r')" in again
+    for page in ("Feed", "Profile", "Rating", "Market", "Welcome", "Scan", "TaskDetail", "Quiz"):
+        src = (SRC / "pages" / f"{page}.tsx").read_text("utf-8")
+        assert "status === 401" in src and "signInAgain()" in src, page
+        assert "tokens.clear('guest')" not in src, page

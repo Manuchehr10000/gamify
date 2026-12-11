@@ -7,6 +7,7 @@ import { InlineConfirm } from '../components/console/rewards'
 import { Amount, Band, Button, Callout, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 import { coinsShown } from '../coins'
 import { hhmm } from '../feed'
+import { signInAgain } from '../push'
 
 type Prize = {
   id: number
@@ -37,8 +38,7 @@ function MarketPage() {
 
   const fail = useCallback((err: unknown) => {
     if (err instanceof ApiError && err.status === 401) {
-      tokens.clear('guest')
-      setState({ kind: 'loggedOut' })
+      signInAgain()
     } else {
       setState((s) => (s.kind === 'ready' ? s : { kind: 'error' }))
     }
