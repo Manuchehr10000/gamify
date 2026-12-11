@@ -1,5 +1,5 @@
 # Contract: Moderator sees only approve or reject
-Status: building
+Status: on-dev
 Base: f011206558
 Approved: 2026-12-11 by Manu
 Repo: gamify
