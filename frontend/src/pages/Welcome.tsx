@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Navigate } from 'react-router-dom'
 import { api, ApiError, tokens } from '../api'
 import { splitNumber } from '../components/console/icons'
 import { TextInput } from '../components/console/staff'
 import { Band, Button, Card, Checkbox, GuestPage, Icon, Loading, MessageCard } from '../components/console/ui'
 
 type Me = { first_name: string; consented: boolean; arrival_points: number }
-type State = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; me: Me }
+type State = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; me: Me; fresh?: boolean }
 
 // /b/<code> lands here with the login in the fragment; keep it and clean the address bar
 function firstState(): State {
@@ -40,14 +41,14 @@ export function Welcome() {
   async function agree() {
     try {
       const me = await api<Me>('/api/consent', { token: tokens.get('guest'), method: 'POST' })
-      setState({ kind: 'ready', me })
+      setState({ kind: 'ready', me, fresh: true })
     } catch {
       setState({ kind: 'error' })
     }
   }
 
   if (state.kind === 'ready' && !state.me.first_name) {
-    return <NameForm onDone={(me) => setState({ kind: 'ready', me })} onError={() => setState({ kind: 'error' })} />
+    return <NameForm onDone={(me) => setState({ kind: 'ready', me, fresh: true })} onError={() => setState({ kind: 'error' })} />
   }
   if (state.kind === 'loading') return <GuestPage><Band tone="royal"><Loading /></Band></GuestPage>
   if (state.kind === 'notFound' || state.kind === 'error') {
@@ -60,6 +61,8 @@ export function Welcome() {
     )
   }
   const { me } = state
+  // The ID typed again, on this phone or another: the +10 was shown the first time, so straight to the tasks
+  if (me.consented && !state.fresh) return <Navigate to="/app" replace />
   if (!me.consented) {
     return (
       <GuestPage>

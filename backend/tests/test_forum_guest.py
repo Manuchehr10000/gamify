@@ -72,3 +72,10 @@ def test_welcome_is_the_sites_hero_and_nothing_scrolls_sideways():
     page = rule(".gc-page")
     assert "overflow-x: clip" in page
     assert "max-width: var(--content-max)" in rule(".gc-page .gc-band__col")
+
+
+def test_the_id_typed_again_skips_the_welcome_points():
+    # The +10 shows once, after the name form or the consent tick; a guest already in goes straight to the tasks
+    welcome = PAGES["Welcome"]
+    assert "if (me.consented && !state.fresh) return <Navigate to=\"/app\" replace />" in welcome
+    assert welcome.count("fresh: true") == 2
