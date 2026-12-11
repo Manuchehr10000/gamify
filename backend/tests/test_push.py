@@ -539,3 +539,13 @@ def test_the_login_rides_in_the_fragment_of_the_same_page_so_back_still_works():
     assert "/app/welcome" not in login and "#token=" in login
     main = (SRC / "main.tsx").read_text("utf-8")
     assert "takeLoginFromAddress()" in main
+
+
+def test_a_home_screen_app_with_no_login_asks_for_the_badge_id():
+    # The Home Screen app has its own storage: added from a page with no #token it opened signed out, on
+    # «Бейдж не найден». Now a guest page with no login goes to /r, after the address's own login is kept
+    sign_in = PUSH_TS[PUSH_TS.index("export function signInIfNoLogin"):]
+    sign_in = sign_in[:sign_in.index("\n}\n")]
+    assert "window.location.replace('/r')" in sign_in and "error=" in sign_in and "get('token')" in sign_in
+    main = (SRC / "main.tsx").read_text("utf-8")
+    assert main.index("takeLoginFromAddress()\n") < main.index("signInIfNoLogin()\n")
