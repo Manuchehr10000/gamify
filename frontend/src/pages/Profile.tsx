@@ -6,7 +6,7 @@ import { showCoins } from '../coins'
 import { DeletePhoto, HomeScreenGuide } from '../components/console/game'
 import { BadgeTile } from '../components/console/rewards'
 import { Amount, Band, Button, GuestPage, Loading, MessageCard, StatusChip } from '../components/console/ui'
-import { needsHomeScreen, signInAgain, useLoginInAddress } from '../push'
+import { showGuide, signInAgain, useLoginInAddress } from '../push'
 import { useConfigVersion } from '../version'
 
 type Entry = {
@@ -98,17 +98,19 @@ export function Profile() {
             <Amount kind="coins" count={profile.coins} size="l" alarm />
           </p>
         </div>
-        {needsHomeScreen() && (guide
+        {showGuide() && (guide
           ? <HomeScreenGuide onClose={() => setGuide(false)} />
           : <Button variant="outline" icon="plus" onClick={() => setGuide(true)}>{t('profile.pushGuide')}</Button>)}
       </Band>
-      <Band tone="white" title={t('badges.title')}>
-        <ul className="gc-badge-grid">
-          {profile.badges.map((b) => (
-            <li key={b.code}><BadgeTile badge={b} /></li>
-          ))}
-        </ul>
-      </Band>
+      {profile.badges.length > 0 && (
+        <Band tone="white" title={t('badges.title')}>
+          <ul className="gc-badge-grid">
+            {profile.badges.map((b) => (
+              <li key={b.code}><BadgeTile badge={b} /></li>
+            ))}
+          </ul>
+        </Band>
+      )}
       <Band tone="pale" title={t('profile.history')}>
         {profile.history.length === 0 ? (
           <p className="gc-empty gc-body">{t('profile.empty')}</p>

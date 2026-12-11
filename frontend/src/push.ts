@@ -39,7 +39,10 @@ const standalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 // iPhone Safari can't take pushes: the app must be added to the Home Screen first, and the guide says how
-export const needsHomeScreen = () => ios() && !standalone()
+const needsHomeScreen = () => ios() && !standalone()
+// The guide is off for the event (12 Dec 2026, owner's call): iPhone Safari guests get no pushes
+const GUIDE_ON = false as boolean
+export const showGuide = () => GUIDE_ON && needsHomeScreen()
 
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 

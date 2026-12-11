@@ -504,7 +504,9 @@ PROFILE_TSX = (SRC / "pages" / "Profile.tsx").read_text("utf-8")
 
 
 def test_in_iphone_safari_the_guide_shows_on_opening_and_the_prompt_never_does():
-    assert "useState(() => needsHomeScreen() && !guideClosed())" in FEED_TSX
+    # The guide is off for the event (12 Dec 2026): showGuide() is false until GUIDE_ON is set back
+    assert "useState(() => showGuide() && !guideClosed())" in FEED_TSX
+    assert "const GUIDE_ON = false as boolean" in PUSH_TS
     may_ask = PUSH_TS[PUSH_TS.index("export const mayAsk"):PUSH_TS.index("export const markAsked")]
     assert "!needsHomeScreen()" in may_ask
 
@@ -526,7 +528,7 @@ def test_the_browser_prompt_comes_first_while_the_tap_still_counts():
 
 
 def test_the_closed_guide_opens_again_from_the_profile():
-    assert "needsHomeScreen() && (guide" in PROFILE_TSX and "setGuide(true)" in PROFILE_TSX
+    assert "showGuide() && (guide" in PROFILE_TSX and "setGuide(true)" in PROFILE_TSX
 
 
 def test_a_stage_push_is_the_stage_banner_not_a_second_one():

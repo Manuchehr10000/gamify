@@ -6,7 +6,7 @@ import { HomeScreenGuide, LevelUp, MultiplierCorner, PushAsk, PushBanner, Reward
 import { badgeIcon, type IconName } from '../components/console/icons'
 import { Band, Callout, GuestPage, Loading, MessageCard, NavRow, StatusChip } from '../components/console/ui'
 import { cache, feedPath, hhmm, multiplierMark, type Feed as FeedData, type Stage, type Task } from '../feed'
-import { closeGuide, enablePush, firstSight, guideClosed, markAsked, mayAsk, needsHomeScreen, signInAgain, useLoginInAddress, type FeedPush } from '../push'
+import { closeGuide, enablePush, firstSight, guideClosed, markAsked, mayAsk, showGuide, signInAgain, useLoginInAddress, type FeedPush } from '../push'
 import { forgetUpload, isWaiting, onSent, useUpload } from '../uploads'
 import { useConfigVersion } from '../version'
 
@@ -35,7 +35,7 @@ export function Feed() {
   const [enabling, setEnabling] = useState(false)
   // The server's push key, read before the question shows: the tap must reach the browser's prompt with no wait
   const [pushKey, setPushKey] = useState('')
-  const [guide, setGuide] = useState(() => needsHomeScreen() && !guideClosed())
+  const [guide, setGuide] = useState(() => showGuide() && !guideClosed())
   useLoginInAddress(guide)
 
   const load = useCallback(async () => {
