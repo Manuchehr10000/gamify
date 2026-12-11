@@ -1,5 +1,5 @@
 # Contract: No home-screen guide, no empty badges
-Status: building
+Status: on-dev
 Base: c0875ab4e0
 Approved: 2026-12-12 by Manu
 Repo: gamify
