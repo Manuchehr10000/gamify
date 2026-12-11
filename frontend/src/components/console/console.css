@@ -614,7 +614,7 @@ html[data-theme="forum"] body {
 .gc-moderation-card { display: flex; flex-direction: column; gap: var(--space-3); height: 100%; min-width: 0; margin: 0; padding: var(--space-4); background: var(--surface); color: var(--ink); border: var(--border-w) solid var(--border); border-radius: var(--radius-0); box-shadow: var(--shadow-raised); }
 .gc-moderation-card .gc-photo-frame { aspect-ratio: auto; height: 18rem; }
 .gc-moderation-card__text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.gc-moderation-card__task { margin: 0; overflow-wrap: anywhere; }
+.gc-moderation-card__task { margin: 0; overflow-wrap: anywhere; font-size: 20px; line-height: 28px; font-weight: 700; }
 .gc-moderation-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; color: var(--ink-muted); }
 .gc-moderation-card__guest { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .gc-moderation-card__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: auto; }

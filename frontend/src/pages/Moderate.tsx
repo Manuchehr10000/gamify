@@ -135,6 +135,7 @@ function ItemCard({ item, token, onDecided, onLoggedOut }:
 
   return (
     <article className="gc-moderation-card" aria-busy={busy || undefined} aria-label={`${item.guest} · ${item.task}`}>
+      <p className="gc-moderation-card__task gc-label">{item.task}</p>
       {item.photo && (
         <button
           type="button"
@@ -150,7 +151,6 @@ function ItemCard({ item, token, onDecided, onLoggedOut }:
       )}
       {full && <FullPhoto id={item.id} token={token} onClose={() => setFull(false)} />}
       {item.text && <p className="gc-moderation-card__text gc-body">{item.text}</p>}
-      <p className="gc-moderation-card__task gc-label">{item.task}</p>
       <p className="gc-moderation-card__meta gc-body-s">
         <span className="gc-moderation-card__guest">{item.guest}</span>
         <Amount kind="points" count={item.points} size="s" />
