@@ -659,6 +659,8 @@ html[data-theme="forum"] body {
 /* «Эфир» wears the forum's colours: its name lit in the primary colour */
 .gc-hall-board__screen--air .gc-hall-board__event { color: var(--primary-ink); }
 .gc-hall-board__on-air-dot { width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; }
+.gc-hall-board__game-end { display: inline-flex; align-items: baseline; gap: var(--space-3); margin: 0; color: var(--ink); font-family: var(--font-sans); font-weight: 600; font-size: max(var(--hall-min-font), 32px); line-height: 1.2; }
+.gc-hall-board__game-end-left { font-family: var(--font-display); font-size: max(var(--hall-min-font), 44px); color: var(--primary-ink); }
 .gc-hall-board__slide { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-4); min-height: 0; animation: gc-hall-fade 600ms ease-out; }
 @keyframes gc-hall-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gc-hall-board__slide { animation: none; } }

@@ -278,6 +278,9 @@ export function Hall() {
     }
   }, [visibleKey, slide, record, serverNow])
 
+  // «До конца игры» in the last 12 hours before the last stage ends, on the server's clock; gone once it has ended
+  const endsIn = hall?.ends_at ? Date.parse(hall.ends_at) - now : null
+  const gameLeft = endsIn !== null && endsIn > 0 && endsIn <= 12 * 3600 * 1000 ? endsIn : null
   const style = { '--hall-min-font': `${hall?.min_font_px ?? 40}px` } as CSSProperties
   return (
     <Shell theme="dark" className="gc-hall-board">
@@ -293,6 +296,12 @@ export function Hall() {
             <p className="gc-hall-board__on-air">
               <span className="gc-hall-board__on-air-dot" aria-hidden />
               {t('hall.onAir')}
+            </p>
+          )}
+          {gameLeft !== null && (
+            <p className="gc-hall-board__game-end">
+              <span>{t('hall.gameEnds')}</span>
+              <span className="gc-hall-board__game-end-left gc-num">{remaining(gameLeft)}</span>
             </p>
           )}
         </header>

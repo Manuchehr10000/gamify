@@ -9,6 +9,24 @@ import { splitNumber, typeIcon, type IconName } from './icons'
 import { InlineConfirm } from './rewards'
 import { Amount, Button, Callout, Icon } from './ui'
 
+// «54:12», or «1:05:12» from an hour up
+function mmss(s: number): string {
+  const mm = String(Math.floor(s / 60) % 60).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`
+}
+
+// Whole seconds until the time, on the phone's clock, every second; null without a time
+function useSecondsTo(at: string | null): number | null {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (at === null) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [at])
+  return at === null ? null : Math.max(0, Math.ceil((Date.parse(at) - now) / 1000))
+}
+
 // The top of the feed: the level and how far the next one is, the points and coins; it opens the profile
 export function Wallet({ feed }: { feed: Feed }) {
   const { t } = useTranslation()
@@ -33,7 +51,12 @@ export function Wallet({ feed }: { feed: Feed }) {
 // then its name and «до 12:30»
 export function StageBar({ stage, count }: { stage: Stage; count: number }) {
   const { t } = useTranslation()
-  const [before, time, after] = splitNumber(t('feed.until', { time: hhmm(stage.ends_at) }))
+  // The last stage counts down to the end of the game, every second; an earlier one shows «до 12:30»
+  const last = stage.number === count
+  const left = useSecondsTo(last ? stage.ends_at : null)
+  const [before, time, after] = splitNumber(left !== null && left > 0
+    ? t('feed.gameEnds', { time: mmss(left) })
+    : t('feed.until', { time: hhmm(stage.ends_at) }))
   const mark = multiplierMark(stage)
   return (
     <div className="gc-stage-bar">

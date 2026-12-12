@@ -43,10 +43,15 @@ def look(db: DbSession) -> Look:
     return Look(settings.number(db, "hall_slide_seconds"), settings.number(db, "hall_min_font_px"))
 
 
+def game_end(db: DbSession) -> datetime | None:
+    """When the last stage ends: the end of the game, read fresh each poll. None without a schedule."""
+    return db.scalar(select(Stage.ends_at).where(Stage.active).order_by(Stage.number.desc()).limit(1))
+
+
 def live_from(db: DbSession) -> datetime | None:
     """«Эфир» starts this long before the last stage ends, read fresh each poll, so moving the last stage moves it.
     It has no end: after the last stage it stays on until a switch. None without a schedule."""
-    end = db.scalar(select(Stage.ends_at).where(Stage.active).order_by(Stage.number.desc()).limit(1))
+    end = game_end(db)
     return end - timedelta(minutes=settings.number(db, "hall_live_minutes")) if end else None
 
 

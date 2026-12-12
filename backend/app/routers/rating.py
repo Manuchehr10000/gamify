@@ -115,6 +115,8 @@ class Hall(BaseModel):
     mode: str
     # «Авто» shows «Эфир» from this time on; None without a schedule
     live_from: datetime | None
+    # When the game ends (the last stage's end), for the «До конца игры» countdown; None without a schedule
+    ends_at: datetime | None
     # The server's clock, so a screen with a wrong clock still switches and counts down on time
     now: datetime
     slide_seconds: int
@@ -169,7 +171,7 @@ def _build_hall(db: DbSession) -> Hall:
     badge = screen.badge_announcement(db, push is not None)
     look = screen.look(db)
     return Hall(frozen=frozen, top=places,
-                mode=screen.mode(db), live_from=screen.live_from(db), now=stages.now(),
+                mode=screen.mode(db), live_from=screen.live_from(db), ends_at=screen.game_end(db), now=stages.now(),
                 slide_seconds=look.slide_seconds, min_font_px=look.min_font_px,
                 logos=[HallLogo(id=lg.id, name=lg.name, size=lg.size, every=lg.every, url=lg.url)
                        for lg in screen.logos(db)],

@@ -18,6 +18,8 @@ export type Hall = {
   mode: HallMode
   // «Авто» shows «Эфир» from this time on; null without a schedule
   live_from: string | null
+  // When the game ends (the last stage's end), for the «До конца игры» countdown; null without a schedule
+  ends_at: string | null
   // The server's clock when it answered
   now: string
   slide_seconds: number

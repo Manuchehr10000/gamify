@@ -37,12 +37,10 @@ class Row:
 
 
 def ordered(db: DbSession) -> list[tuple[int, int, bool]]:
-    """(guest_id, points, finished) best first: the locked places, then the points ranking without them."""
-    first = winners.locked(db)
-    ranked = db.execute(ranking()).all()
-    points = {gid: int(p) for gid, p in ranked}
-    return ([(gid, points.get(gid, 0), True) for gid in first]
-            + [(gid, int(p), False) for gid, p in ranked if gid not in first])
+    """(guest_id, points, finished) best first, by points only: finishing every task first (app.winners) marks the
+    guest «finished» but holds no place above more points (the owner's call, 2026-12-12)."""
+    first = set(winners.locked(db))
+    return [(gid, int(p), gid in first) for gid, p in db.execute(ranking()).all()]
 
 
 def frozen(db: DbSession) -> bool:
@@ -77,7 +75,6 @@ def freeze(db: DbSession, done: Callable[[], None]) -> None:
     if frozen(db):
         db.commit()
         return
-    # The locked places stay first: the freeze keeps them
     places = [{"id": gid, "frozen_place": n, "frozen_points": points}
               for n, (gid, points, _) in enumerate(ordered(db), start=1)]
     if not places:
