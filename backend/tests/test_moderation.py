@@ -72,7 +72,7 @@ def test_decisions_are_logged_under_the_moderators_name(client, admin, guest, cl
     assert s.decided_at == stages.now()
 
 
-def test_queue_shows_unchecked_submissions_newest_first(client, admin, guest, clock):
+def test_queue_shows_unchecked_submissions_oldest_first(client, admin, guest, clock):
     t = setup(client, admin, clock)
     with SessionLocal() as db:
         db.execute(update(Guest).values(last_name="Петров"))
@@ -85,14 +85,15 @@ def test_queue_shows_unchecked_submissions_newest_first(client, admin, guest, cl
     send_photo(client, guest, t["both1"], text="Стих")
     q = queue(client, mod)
     assert q["waiting"] == 3
-    assert [i["task"] for i in q["items"]] == ["Стих и фото", "Напишите отзыв", "Селфи у входа"]
-    both, text, photo = q["items"]
+    # A new one joins the end, so the cards above it stay where they were on the next refresh
+    assert [i["task"] for i in q["items"]] == ["Селфи у входа", "Напишите отзыв", "Стих и фото"]
+    photo, text, both = q["items"]
     assert (both["photo"], both["text"], both["points"], both["guest"]) == (True, "Стих", 20, "Иван П.")
     assert (text["photo"], text["text"]) == (False, "Отличный форум")
     assert photo["photo"] is True
     # Decided ones leave the queue
     decide(client, mod, photo["id"], "accept")
-    assert [i["task"] for i in queue(client, mod)["items"]] == ["Стих и фото", "Напишите отзыв"]
+    assert [i["task"] for i in queue(client, mod)["items"]] == ["Напишите отзыв", "Стих и фото"]
 
 
 def test_queue_header_shows_the_oldest_waits_age(client, admin, guest, clock):

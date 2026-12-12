@@ -78,7 +78,8 @@ def queue(top20: bool = False, name: str = Depends(current_moderator), db: DbSes
                Guest.last_name, Submission.text, Submission.photo.isnot(None), Submission.created_at)
         .join(Task, Task.id == Submission.task_id).join(Guest, Guest.id == Submission.guest_id)
         .outerjoin(ScoreEvent, award)
-        .where(*where).order_by(Submission.created_at.desc(), Submission.id.desc())
+        # Oldest first: a new submission joins the end, so the cards on a moderator's screen stay put on each refresh
+        .where(*where).order_by(Submission.created_at, Submission.id)
     )
     # The server's clock, so a tablet set to the wrong time still shows the right age
     oldest_seconds = max(0, int((stages.now() - oldest).total_seconds())) if oldest else None
