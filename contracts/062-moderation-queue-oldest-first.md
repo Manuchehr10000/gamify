@@ -1,5 +1,5 @@
 # Contract: Moderation queue oldest first
-Status: building
+Status: on-dev
 Base: 3275c34a22
 Approved: 2026-12-12 by Yakub, in Claude Code ("пусть новые падают с конца чтобы плитки при обновлении не менялись")
 Repo: gamify
